@@ -1,0 +1,351 @@
+import { useEffect, useState } from 'react'
+import { addDaysToInputDateTime, toInputDate } from '../utils/dateUtils'
+import { readFileAsDataUrl } from '../utils/storage'
+import { CloseIcon, ImageIcon, LockIcon, VideoIcon } from './Icons'
+
+const CATEGORIES = ['Milestone', 'Travel', 'Family', 'Friends', 'Love', 'Future Self', 'Daily Joy']
+const MAX_PHOTO_MB = 8
+const MAX_VIDEO_MB = 25
+
+const QUICK_UNLOCK_PRESETS = [
+  { label: '1 Week', days: 7 },
+  { label: '1 Month', days: 30 },
+  { label: '6 Months', days: 180 },
+  { label: '1 Year', days: 365 },
+]
+
+export default function MemoryFormModal({ initialMemory, onClose, onSave }) {
+  const isEditing = Boolean(initialMemory)
+  const [title, setTitle] = useState(initialMemory?.title || '')
+  const [description, setDescription] = useState(initialMemory?.description || '')
+  const [date, setDate] = useState(initialMemory?.date || toInputDate())
+  const [category, setCategory] = useState(initialMemory?.category || 'Milestone')
+  const [isTimeCapsule, setIsTimeCapsule] = useState(Boolean(initialMemory?.deliveryDate))
+  const [deliveryDate, setDeliveryDate] = useState(initialMemory?.deliveryDate || '')
+  const [photoUrl, setPhotoUrl] = useState(initialMemory?.photoUrl || '')
+  const [photoName, setPhotoName] = useState(initialMemory?.photoName || '')
+  const [videoUrl, setVideoUrl] = useState(initialMemory?.videoUrl || '')
+  const [videoName, setVideoName] = useState(initialMemory?.videoName || '')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [onClose])
+
+  const handlePhotoChange = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      setError('Please choose a valid image file (JPG, PNG, WebP, or GIF).')
+      return
+    }
+    if (file.size > MAX_PHOTO_MB * 1024 * 1024) {
+      setError(`Photo is too large. Please select an image under ${MAX_PHOTO_MB} MB.`)
+      return
+    }
+    try {
+      setError('')
+      const dataUrl = await readFileAsDataUrl(file)
+      setPhotoUrl(dataUrl)
+      setPhotoName(file.name)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  const handleVideoChange = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('video/')) {
+      setError('Please choose a valid video file (MP4, WebM, or MOV).')
+      return
+    }
+    if (file.size > MAX_VIDEO_MB * 1024 * 1024) {
+      setError(`Video is too large. Please select a clip under ${MAX_VIDEO_MB} MB.`)
+      return
+    }
+    try {
+      setError('')
+      const dataUrl = await readFileAsDataUrl(file)
+      setVideoUrl(dataUrl)
+      setVideoName(file.name)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  const handleToggleCapsule = (checked) => {
+    setIsTimeCapsule(checked)
+    if (checked && !deliveryDate) {
+      setDeliveryDate(addDaysToInputDateTime(30))
+    }
+    if (!checked) {
+      setDeliveryDate('')
+    }
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setError('')
+
+    if (!title.trim()) {
+      setError('Please give your memory a title.')
+      return
+    }
+    if (!description.trim()) {
+      setError('Please write a short description or personal message.')
+      return
+    }
+    if (!date) {
+      setError('Please select the date of this memory.')
+      return
+    }
+    if (isTimeCapsule && !deliveryDate) {
+      setError('Please pick a future delivery date, or turn off the time capsule toggle.')
+      return
+    }
+
+    setSaving(true)
+    try {
+      await onSave({
+        title,
+        description,
+        date,
+        category,
+        deliveryDate: isTimeCapsule ? deliveryDate : '',
+        photoUrl,
+        photoName,
+        videoUrl,
+        videoName,
+      })
+    } catch (err) {
+      setError(err.message || 'Could not save this memory. Please try again.')
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="modal-backdrop" onClick={onClose} role="presentation">
+      <div
+        className="modal-card form-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="memory-form-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="modal-header">
+          <div>
+            <p className="section-kicker">{isEditing ? 'UPDATE KEEPSAKE' : 'NEW KEEPSAKE'}</p>
+            <h2 id="memory-form-title">{isEditing ? 'Edit Memory' : 'Capture a New Memory'}</h2>
+          </div>
+          <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Close form">
+            <CloseIcon size={18} />
+          </button>
+        </div>
+
+        {error && (
+          <div className="form-alert" role="alert">
+            {error}
+          </div>
+        )}
+
+        <form className="memory-form" onSubmit={handleSubmit}>
+          <div className="form-grid-two">
+            <div className="field">
+              <label htmlFor="mem-title">Memory title</label>
+              <input
+                id="mem-title"
+                type="text"
+                maxLength={80}
+                placeholder="e.g. Graduation Day Celebration"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+              />
+              <span className="field-hint">{title.length} / 80</span>
+            </div>
+
+            <div className="field">
+              <label htmlFor="mem-date">Memory date</label>
+              <input
+                id="mem-date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                required
+              />
+            </div>
+          </div>
+
+          <div className="field">
+            <label>Category</label>
+            <div className="chip-group">
+              {CATEGORIES.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  className={`chip ${category === item ? 'active' : ''}`}
+                  onClick={() => setCategory(item)}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="field">
+            <label htmlFor="mem-description">Description &amp; personal message</label>
+            <textarea
+              id="mem-description"
+              rows={4}
+              maxLength={2500}
+              placeholder="Write what happened, how you felt, or a message for your future self..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              required
+            />
+            <span className="field-hint">{description.length} / 2500</span>
+          </div>
+
+          <div className="upload-grid">
+            <div className="upload-box">
+              <label className="upload-drop" htmlFor="mem-photo">
+                <span className="upload-icon">
+                  <ImageIcon size={20} />
+                </span>
+                <strong>{photoUrl ? 'Replace Photo' : 'Upload Photo'}</strong>
+                <small>JPG, PNG, WebP (up to {MAX_PHOTO_MB} MB)</small>
+                <input
+                  id="mem-photo"
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  onChange={handlePhotoChange}
+                />
+              </label>
+              {photoUrl && (
+                <div className="upload-preview">
+                  <img src={photoUrl} alt="Selected preview" />
+                  <div className="upload-preview-meta">
+                    <span>{photoName || 'Attached photo'}</span>
+                    <button
+                      type="button"
+                      className="inline-danger-btn"
+                      onClick={() => {
+                        setPhotoUrl('')
+                        setPhotoName('')
+                      }}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="upload-box">
+              <label className="upload-drop" htmlFor="mem-video">
+                <span className="upload-icon video">
+                  <VideoIcon size={20} />
+                </span>
+                <strong>{videoUrl ? 'Replace Video' : 'Upload Video'}</strong>
+                <small>MP4, WebM, MOV (up to {MAX_VIDEO_MB} MB)</small>
+                <input
+                  id="mem-video"
+                  type="file"
+                  accept="video/*"
+                  className="sr-only"
+                  onChange={handleVideoChange}
+                />
+              </label>
+              {videoUrl && (
+                <div className="upload-preview">
+                  <video src={videoUrl} controls preload="metadata" />
+                  <div className="upload-preview-meta">
+                    <span>{videoName || 'Attached video'}</span>
+                    <button
+                      type="button"
+                      className="inline-danger-btn"
+                      onClick={() => {
+                        setVideoUrl('')
+                        setVideoName('')
+                      }}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="capsule-toggle-card">
+            <div className="capsule-toggle-head">
+              <div className="capsule-toggle-info">
+                <span className="capsule-toggle-icon" aria-hidden="true">
+                  <LockIcon size={18} />
+                </span>
+                <div>
+                  <strong>Seal as a Future Time Capsule</strong>
+                  <p>Hide this memory until a special future delivery date &amp; time.</p>
+                </div>
+              </div>
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  checked={isTimeCapsule}
+                  onChange={(e) => handleToggleCapsule(e.target.checked)}
+                />
+                <span className="slider" />
+              </label>
+            </div>
+
+            {isTimeCapsule && (
+              <div className="capsule-schedule-body">
+                <div className="field">
+                  <label htmlFor="mem-delivery">Future delivery date &amp; time</label>
+                  <input
+                    id="mem-delivery"
+                    type="datetime-local"
+                    value={deliveryDate}
+                    onChange={(e) => setDeliveryDate(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="preset-row">
+                  <span className="preset-label">Quick pick:</span>
+                  {QUICK_UNLOCK_PRESETS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      className="preset-btn"
+                      onClick={() => setDeliveryDate(addDaysToInputDateTime(preset.days))}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="modal-actions">
+            <button type="button" className="btn btn-soft" onClick={onClose} disabled={saving}>
+              Cancel
+            </button>
+            <button type="submit" className="btn btn-primary" disabled={saving}>
+              {saving ? 'Saving...' : isEditing ? 'Save Changes' : 'Save Memory'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}

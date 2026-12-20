@@ -1,0 +1,204 @@
+1V. Project Title
+Digital Memory Capsule – A Web-Based Application for Preserving Memories
+
+2. Introduction
+The Digital Memory Capsule is a web-based application developed to store and preserve personal memories digitally. It allows users to save important moments, photographs, messages, notes, and memorable events in one place.
+
+In our daily life, we create many memories with friends, family, and loved ones. These memories may be lost due to accidental deletion, mobile damage, or improper storage.
+
+The Digital Memory Capsule provides a simple and user-friendly platform to save and organize memories. Users can create memory entries, add descriptions, and revisit their memories whenever they want.
+
+This project is developed using HTML, CSS, and JavaScript in Visual Studio Code.
+
+3. Problem Statement
+People capture many important moments in their daily lives, but preserving and organizing these memories for a long time is difficult.
+
+The main problems are:
+
+Memories are stored in different applications and devices.
+
+Important photographs and messages may be accidentally deleted.
+
+Finding old memories is difficult and time-consuming.
+
+There is no simple platform to organize personal memories in one place.
+
+Traditional diaries cannot store digital photographs.
+
+Users need an easy and organized way to preserve their memories.
+
+Therefore, a Digital Memory Capsule system is required to store, manage, and preserve personal memories digitally.
+
+4. Objectives
+The main objectives of the Digital Memory Capsule are:
+
+To develop a simple and user-friendly web application.
+
+To provide a platform for storing personal memories.
+
+To allow users to add titles and descriptions to memories.
+
+To store important dates and memorable events.
+
+To provide an option to add photographs.
+
+To organize memories for easy access.
+
+To help users revisit their past memories.
+
+To develop the application using web development technologies.
+
+5. Existing System
+In the existing system, people use different methods to store their memories.
+
+Examples:
+
+Mobile phone gallery
+
+Social media applications
+
+Personal diaries
+
+Cloud storage applications
+
+Messaging applications
+
+Disadvantages of the Existing System
+Memories are stored in different locations.
+
+Searching for a particular memory is difficult.
+
+Notes and photographs are not always organized together.
+
+Important memories may be accidentally deleted.
+
+Traditional diaries do not support digital media.
+
+There is no dedicated memory capsule platform.
+
+6. Proposed System
+The proposed system is a Digital Memory Capsule web application that provides a dedicated platform for preserving personal memories.
+
+The application allows users to create, store, and view their memories through a simple interface.
+
+Features of the Proposed System
+Create a new memory.
+
+Add a memory title.
+
+Write a description or personal message.
+
+Add the date of the memory.
+
+Upload or add photographs.
+
+View saved memories.
+
+Organize memories in a structured format.
+
+Provide a simple and attractive user interface.
+
+The proposed system makes memory storage easy, organized, and convenient.
+
+7. Hardware Requirements
+The hardware requirements are:
+
+Hardware Component
+
+Specification
+
+Processor
+
+Intel i3 or equivalent
+
+RA
+Minimum 4 GB
+
+Hard Disk
+
+Minimum 500 MB free space
+
+Computer
+
+Laptop or Desktop
+
+Keyboard
+
+Standard keyboard
+
+Mouse
+
+Standard mouse
+
+Monitor
+
+Required
+
+Internet
+
+Required for online features
+
+8. Software Requirements
+Software
+
+Description
+
+Operating System
+
+Windows 10/11
+
+Visual Studio Code
+
+Code development
+
+HTML
+
+Webpage structure
+
+CSS
+
+Webpage design
+
+JavaScript
+
+Application functionality
+
+Web Browser
+
+Running the application
+
+Live Server
+
+Running the project locally
+
+9. Advantages
+The advantages of the Digital Memory Capsule are:
+
+Easy to use and understand.
+
+Helps preserve personal memories.
+
+Provides a single platform for memory storage.
+
+Makes searching and viewing memories easier.
+
+Supports digital memory organization.
+
+Reduces dependence on traditional diaries.
+
+Provides a clean and user-friendly interface.
+
+Can be upgraded with additional features.
+
+Useful for students, families, and individuals.
+
+10. Conclusion
+The Digital Memory Capsule is a useful web-based application designed to preserve valuable memories digitally.
+
+It provides a simple way to store personal notes, photographs, memorable events, and important dates. The application helps users organize their memories and access them whenever required.
+
+This project is developed using HTML, CSS, and JavaScript in Visual Studio Code. It is beginner-friendly and demonstrates the basic concepts of web development.
+
+In the future, the system can be enhanced by adding user authentication, cloud storage, password protection, reminders, and a future-date memory opening feature.
+
+Thus, the Digital Memory Capsule provides an effective and convenient solution for preserving memories digitally.

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#6c63ff">
+  <title>Digital Memory Capsule</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="orb orb-one"></div>
+  <div class="orb orb-two"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Digital Memory Capsule home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M7 3h10l2 4-6 5-6-5 2-4Zm0 18V8m10 13V8M5 7h14l-1 3H6L5 7Z"/></svg>
+      </span>
+      <span>Memory Capsule</span>
+    </a>
+    <button class="new-capsule-btn" id="openFormBtn" type="button">
+      <span aria-hidden="true">＋</span> New Capsule
+    </button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow"><span></span> A PLACE FOR TOMORROW</p>
+      <h1>Send a message<br><em>to the future.</em></h1>
+      <p class="hero-copy">Capture a moment, a dream, or a few words for your future self. We'll keep them safe until you're ready.</p>
+    </section>
+
+    <section class="workspace">
+      <aside class="composer" id="composer">
+        <div class="composer-heading">
+          <div>
+            <p class="section-kicker">CREATE A CAPSULE</p>
+            <h2>Write a memory</h2>
+          </div>
+          <button class="close-composer" id="closeFormBtn" type="button" aria-label="Close form">×</button>
+        </div>
+
+        <form id="capsuleForm">
+          <label for="capsuleTitle">Title</label>
+          <input id="capsuleTitle" name="title" type="text" maxlength="60" placeholder="A note to my future self" required>
+
+          <label for="capsuleMessage">Your message</label>
+          <div class="textarea-wrap">
+            <textarea id="capsuleMessage" name="message" maxlength="2000" placeholder="Dear future me..." required></textarea>
+            <span id="charCount">0 / 2000</span>
+          </div>
+
+          <label for="unlockDate">Unlock date</label>
+          <input id="unlockDate" name="unlockDate" type="datetime-local" required>
+
+          <button class="save-btn" type="submit">
+            <span>Save Capsule</span>
+            <span class="save-arrow" aria-hidden="true">→</span>
+          </button>
+        </form>
+      </aside>
+
+      <section class="capsules-area">
+        <div class="capsules-heading">
+          <div>
+            <p class="section-kicker">YOUR COLLECTION</p>
+            <h2>My capsules</h2>
+          </div>
+          <span class="capsule-count" id="capsuleCount">0 capsules</span>
+        </div>
+
+        <div class="capsule-grid" id="capsuleGrid"></div>
+
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M7 3h10l2 4-6 5-6-5 2-4Zm0 18V8m10 13V8M5 7h14l-1 3H6L5 7Z"/></svg>
+          </div>
+          <h3>No capsules yet</h3>
+          <p>Create your first memory and let time do the rest.</p>
+          <button type="button" id="emptyCreateBtn">Create a capsule</button>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="messageModal" aria-hidden="true">
+    <article class="message-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal-close" id="modalClose" type="button" aria-label="Close message">×</button>
+      <div class="letter-decoration" aria-hidden="true">✦</div>
+      <p class="section-kicker">A MESSAGE THROUGH TIME</p>
+      <h2 id="modalTitle"></h2>
+      <p class="modal-date" id="modalDate"></p>
+      <div class="modal-message" id="modalMessage"></div>
+    </article>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>

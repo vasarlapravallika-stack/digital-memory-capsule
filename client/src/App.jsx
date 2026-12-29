@@ -23,6 +23,13 @@ import {
   updateMemory,
 } from './services/memoryService'
 
+const VALID_VIEWS = new Set(['landing', 'login', 'register', 'dashboard'])
+
+function getHashView() {
+  const raw = window.location.hash.replace(/^#\/?/, '').trim()
+  return VALID_VIEWS.has(raw) ? raw : 'landing'
+}
+
 function App() {
   const [view, setView] = useState('landing') // 'landing' | 'login' | 'register' | 'dashboard'
   const [user, setUser] = useState(null)
@@ -31,6 +38,7 @@ function App() {
 
   const [memories, setMemories] = useState([])
   const [memoriesLoading, setMemoriesLoading] = useState(false)
+  const [now, setNow] = useState(() => Date.now())
 
   const [formOpen, setFormOpen] = useState(false)
   const [editingMemory, setEditingMemory] = useState(null)
@@ -44,11 +52,28 @@ function App() {
     setToast({ message, type, id: Date.now() })
   }, [])
 
+  const dismissToast = useCallback(() => {
+    setToast(null)
+  }, [])
+
+  // Keep time-capsule countdowns and unlock state fresh every 30s
+  useEffect(() => {
+    const interval = setInterval(() => setNow(Date.now()), 30000)
+    return () => clearInterval(interval)
+  }, [])
+
+  const syncHash = useCallback((nextView) => {
+    const targetHash = `#${nextView}`
+    if (window.location.hash !== targetHash) {
+      window.location.hash = nextView
+    }
+  }, [])
+
   const loadUserMemories = useCallback(
-    async (userId) => {
+    async (userId, activeUser) => {
       setMemoriesLoading(true)
       try {
-        const list = await fetchMemories(userId)
+        const list = await fetchMemories(userId, activeUser)
         setMemories(list)
       } catch (err) {
         showToast(err.message || 'Could not load your memories.', 'error')
@@ -64,10 +89,15 @@ function App() {
     async function init() {
       const session = await restoreSession()
       if (!active) return
+      const hashView = getHashView()
       if (session) {
         setUser(session)
         setView('dashboard')
-        await loadUserMemories(session.id)
+        syncHash('dashboard')
+        await loadUserMemories(session.id, session)
+      } else {
+        const initialView = hashView === 'login' || hashView === 'register' ? hashView : 'landing'
+        setView(initialView)
       }
       setBootstrapping(false)
     }
@@ -75,14 +105,30 @@ function App() {
     return () => {
       active = false
     }
-  }, [loadUserMemories])
+  }, [loadUserMemories, syncHash])
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      const next = getHashView()
+      if (next === 'dashboard' && !user) {
+        setView('login')
+        syncHash('login')
+        return
+      }
+      setView(next)
+    }
+    window.addEventListener('hashchange', handleHashChange)
+    return () => window.removeEventListener('hashchange', handleHashChange)
+  }, [user, syncHash])
 
   const handleNavigate = (nextView) => {
     if (nextView === 'dashboard' && !user) {
       setView('login')
+      syncHash('login')
       return
     }
     setView(nextView)
+    syncHash(nextView)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -92,7 +138,8 @@ function App() {
       const loggedInUser = await loginUser(credentials)
       setUser(loggedInUser)
       setView('dashboard')
-      await loadUserMemories(loggedInUser.id)
+      syncHash('dashboard')
+      await loadUserMemories(loggedInUser.id, loggedInUser)
       showToast(`Welcome back, ${loggedInUser.name.split(' ')[0]}!`)
     } finally {
       setAuthLoading(false)
@@ -106,6 +153,7 @@ function App() {
       setUser(newUser)
       setMemories([])
       setView('dashboard')
+      syncHash('dashboard')
       showToast('Your Digital Memory Capsule vault is ready!')
     } finally {
       setAuthLoading(false)
@@ -118,7 +166,8 @@ function App() {
       const demoUser = await loginDemoUser()
       setUser(demoUser)
       setView('dashboard')
-      await loadUserMemories(demoUser.id)
+      syncHash('dashboard')
+      await loadUserMemories(demoUser.id, demoUser)
       showToast('Opened the Demo Vault with sample memories.')
     } catch (err) {
       showToast(err.message || 'Could not open demo vault.', 'error')
@@ -136,6 +185,7 @@ function App() {
     setViewingMemory(null)
     setDeletingMemory(null)
     setView('landing')
+    syncHash('landing')
     showToast('You have been logged out safely.')
   }
 
@@ -152,11 +202,11 @@ function App() {
   const handleSaveMemory = async (payload) => {
     if (!user) return
     if (editingMemory) {
-      const updated = await updateMemory(editingMemory, payload)
+      const updated = await updateMemory(editingMemory, payload, user)
       setMemories((prev) => prev.map((m) => (m.id === updated.id ? updated : m)))
       showToast('Memory updated successfully.')
     } else {
-      const created = await createMemory(user.id, payload)
+      const created = await createMemory(user.id, payload, user)
       setMemories((prev) => [created, ...prev])
       showToast(
         created.deliveryDate
@@ -171,7 +221,7 @@ function App() {
   const handleConfirmDelete = async () => {
     if (!deletingMemory) return
     try {
-      await deleteMemoryById(deletingMemory.id)
+      await deleteMemoryById(deletingMemory.id, user)
       setMemories((prev) => prev.filter((m) => m.id !== deletingMemory.id))
       showToast('Memory deleted from your vault.')
     } catch (err) {
@@ -184,7 +234,7 @@ function App() {
   const handleAddSampleMemories = async () => {
     if (!user) return
     try {
-      const samples = await seedStarterMemoriesForUser(user.id)
+      const samples = await seedStarterMemoriesForUser(user.id, user)
       setMemories((prev) => [...samples, ...prev])
       showToast('Added 3 sample memories to help you explore.')
     } catch (err) {
@@ -215,6 +265,7 @@ function App() {
           <Dashboard
             user={user}
             memories={memories}
+            now={now}
             loading={memoriesLoading}
             onAddMemory={handleOpenAddModal}
             onViewMemory={setViewingMemory}
@@ -226,7 +277,7 @@ function App() {
           <AuthPage
             mode={view}
             loading={authLoading}
-            onSwitchMode={setView}
+            onSwitchMode={handleNavigate}
             onLogin={handleLogin}
             onRegister={handleRegister}
             onDemoLogin={handleDemoLogin}
@@ -257,6 +308,7 @@ function App() {
 
       <MemoryViewModal
         memory={viewingMemory}
+        now={now}
         onClose={() => setViewingMemory(null)}
         onEdit={handleOpenEditModal}
         onDelete={setDeletingMemory}
@@ -275,7 +327,7 @@ function App() {
         onCancel={() => setDeletingMemory(null)}
       />
 
-      <Toast toast={toast} onDismiss={() => setToast(null)} />
+      <Toast toast={toast} onDismiss={dismissToast} />
     </div>
   )
 }

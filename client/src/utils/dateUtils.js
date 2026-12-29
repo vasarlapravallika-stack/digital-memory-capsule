@@ -2,10 +2,22 @@
  * Date formatting and time-capsule unlock helpers.
  */
 
-export function formatDate(dateString) {
-  if (!dateString) return ''
+/**
+ * Safely parse date strings without UTC day-shift for YYYY-MM-DD inputs.
+ */
+export function parseLocalDate(dateString) {
+  if (!dateString) return null
+  if (typeof dateString === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+    const [year, month, day] = dateString.split('-').map(Number)
+    return new Date(year, month - 1, day)
+  }
   const date = new Date(dateString)
-  if (Number.isNaN(date.getTime())) return dateString
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+export function formatDate(dateString) {
+  const date = parseLocalDate(dateString)
+  if (!date) return dateString || ''
   return date.toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -14,9 +26,8 @@ export function formatDate(dateString) {
 }
 
 export function formatDateTime(dateString) {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  if (Number.isNaN(date.getTime())) return dateString
+  const date = parseLocalDate(dateString)
+  if (!date) return dateString || ''
   return date.toLocaleString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -28,15 +39,24 @@ export function formatDateTime(dateString) {
 
 export function isMemoryLocked(memory, now = Date.now()) {
   if (!memory?.deliveryDate) return false
-  const target = new Date(memory.deliveryDate).getTime()
-  if (Number.isNaN(target)) return false
-  return target > now
+  const target = parseLocalDate(memory.deliveryDate)
+  if (!target) return false
+  return target.getTime() > now
+}
+
+export function getCapsuleProgress(createdAt, deliveryDate, now = Date.now()) {
+  if (!deliveryDate) return 100
+  const end = parseLocalDate(deliveryDate)?.getTime()
+  const start = parseLocalDate(createdAt)?.getTime()
+  if (!end || !start || end <= start) return now >= (end || 0) ? 100 : 0
+  const pct = ((now - start) / (end - start)) * 100
+  return Math.max(4, Math.min(100, Math.round(pct)))
 }
 
 export function getCountdownLabel(deliveryDate, now = Date.now()) {
   if (!deliveryDate) return ''
-  const target = new Date(deliveryDate).getTime()
-  if (Number.isNaN(target)) return ''
+  const target = parseLocalDate(deliveryDate)?.getTime()
+  if (!target) return ''
 
   const diff = target - now
   if (diff <= 0) return 'Unlocked'

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { addDaysToInputDateTime, toInputDate } from '../utils/dateUtils'
+import { addDaysToInputDateTime, parseLocalDate, toInputDate, toInputDateTime } from '../utils/dateUtils'
 import { readFileAsDataUrl } from '../utils/storage'
-import { CloseIcon, ImageIcon, LockIcon, VideoIcon } from './Icons'
+import { CloseIcon, LockIcon, UploadIcon, VideoIcon, ImageIcon } from './Icons'
 
 const CATEGORIES = ['Milestone', 'Travel', 'Family', 'Friends', 'Love', 'Future Self', 'Daily Joy']
 const MAX_PHOTO_MB = 8
@@ -16,6 +16,7 @@ const QUICK_UNLOCK_PRESETS = [
 
 export default function MemoryFormModal({ initialMemory, onClose, onSave }) {
   const isEditing = Boolean(initialMemory)
+  const isServerRedacted = Boolean(initialMemory?.isLocked && !initialMemory?.description)
   const [title, setTitle] = useState(initialMemory?.title || '')
   const [description, setDescription] = useState(initialMemory?.description || '')
   const [date, setDate] = useState(initialMemory?.date || toInputDate())
@@ -26,8 +27,10 @@ export default function MemoryFormModal({ initialMemory, onClose, onSave }) {
   const [photoName, setPhotoName] = useState(initialMemory?.photoName || '')
   const [videoUrl, setVideoUrl] = useState(initialMemory?.videoUrl || '')
   const [videoName, setVideoName] = useState(initialMemory?.videoName || '')
+  const [dragTarget, setDragTarget] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [minDateTime] = useState(() => toInputDateTime(new Date(Date.now() + 60 * 1000)))
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -37,9 +40,7 @@ export default function MemoryFormModal({ initialMemory, onClose, onSave }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
 
-  const handlePhotoChange = async (e) => {
-    const file = e.target.files?.[0]
-    e.target.value = ''
+  const processPhotoFile = async (file) => {
     if (!file) return
     if (!file.type.startsWith('image/')) {
       setError('Please choose a valid image file (JPG, PNG, WebP, or GIF).')
@@ -59,9 +60,7 @@ export default function MemoryFormModal({ initialMemory, onClose, onSave }) {
     }
   }
 
-  const handleVideoChange = async (e) => {
-    const file = e.target.files?.[0]
-    e.target.value = ''
+  const processVideoFile = async (file) => {
     if (!file) return
     if (!file.type.startsWith('video/')) {
       setError('Please choose a valid video file (MP4, WebM, or MOV).')
@@ -78,6 +77,30 @@ export default function MemoryFormModal({ initialMemory, onClose, onSave }) {
       setVideoName(file.name)
     } catch (err) {
       setError(err.message)
+    }
+  }
+
+  const handlePhotoChange = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    await processPhotoFile(file)
+  }
+
+  const handleVideoChange = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    await processVideoFile(file)
+  }
+
+  const handleDrop = async (kind, e) => {
+    e.preventDefault()
+    setDragTarget('')
+    const file = e.dataTransfer?.files?.[0]
+    if (!file) return
+    if (kind === 'photo') {
+      await processPhotoFile(file)
+    } else {
+      await processVideoFile(file)
     }
   }
 
@@ -99,7 +122,7 @@ export default function MemoryFormModal({ initialMemory, onClose, onSave }) {
       setError('Please give your memory a title.')
       return
     }
-    if (!description.trim()) {
+    if (!isServerRedacted && !description.trim()) {
       setError('Please write a short description or personal message.')
       return
     }
@@ -107,9 +130,21 @@ export default function MemoryFormModal({ initialMemory, onClose, onSave }) {
       setError('Please select the date of this memory.')
       return
     }
-    if (isTimeCapsule && !deliveryDate) {
-      setError('Please pick a future delivery date, or turn off the time capsule toggle.')
-      return
+    if (isTimeCapsule) {
+      if (!deliveryDate) {
+        setError('Please pick a future delivery date, or turn off the time capsule toggle.')
+        return
+      }
+      const target = parseLocalDate(deliveryDate)
+      if (!target) {
+        setError('Please enter a valid delivery date and time.')
+        return
+      }
+      // Require future timestamp when creating a new sealed capsule
+      if (!isEditing && target.getTime() <= Date.now()) {
+        setError('Please choose a future delivery date and time to seal this time capsule.')
+        return
+      }
     }
 
     setSaving(true)
@@ -206,21 +241,34 @@ export default function MemoryFormModal({ initialMemory, onClose, onSave }) {
               id="mem-description"
               rows={4}
               maxLength={2500}
-              placeholder="Write what happened, how you felt, or a message for your future self..."
+              placeholder={
+                isServerRedacted
+                  ? 'Sealed content is hidden until unlock date. Leave blank to preserve your saved message.'
+                  : 'Write what happened, how you felt, or a message for your future self...'
+              }
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              required
+              required={!isServerRedacted}
             />
             <span className="field-hint">{description.length} / 2500</span>
           </div>
 
           <div className="upload-grid">
             <div className="upload-box">
-              <label className="upload-drop" htmlFor="mem-photo">
+              <label
+                className={`upload-drop ${dragTarget === 'photo' ? 'dragging' : ''}`}
+                htmlFor="mem-photo"
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  setDragTarget('photo')
+                }}
+                onDragLeave={() => setDragTarget('')}
+                onDrop={(e) => handleDrop('photo', e)}
+              >
                 <span className="upload-icon">
-                  <ImageIcon size={20} />
+                  {dragTarget === 'photo' ? <UploadIcon size={20} /> : <ImageIcon size={20} />}
                 </span>
-                <strong>{photoUrl ? 'Replace Photo' : 'Upload Photo'}</strong>
+                <strong>{photoUrl ? 'Replace Photo' : 'Upload or Drop Photo'}</strong>
                 <small>JPG, PNG, WebP (up to {MAX_PHOTO_MB} MB)</small>
                 <input
                   id="mem-photo"
@@ -251,11 +299,20 @@ export default function MemoryFormModal({ initialMemory, onClose, onSave }) {
             </div>
 
             <div className="upload-box">
-              <label className="upload-drop" htmlFor="mem-video">
+              <label
+                className={`upload-drop ${dragTarget === 'video' ? 'dragging' : ''}`}
+                htmlFor="mem-video"
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  setDragTarget('video')
+                }}
+                onDragLeave={() => setDragTarget('')}
+                onDrop={(e) => handleDrop('video', e)}
+              >
                 <span className="upload-icon video">
-                  <VideoIcon size={20} />
+                  {dragTarget === 'video' ? <UploadIcon size={20} /> : <VideoIcon size={20} />}
                 </span>
-                <strong>{videoUrl ? 'Replace Video' : 'Upload Video'}</strong>
+                <strong>{videoUrl ? 'Replace Video' : 'Upload or Drop Video'}</strong>
                 <small>MP4, WebM, MOV (up to {MAX_VIDEO_MB} MB)</small>
                 <input
                   id="mem-video"
@@ -314,6 +371,7 @@ export default function MemoryFormModal({ initialMemory, onClose, onSave }) {
                   <input
                     id="mem-delivery"
                     type="datetime-local"
+                    min={isEditing ? undefined : minDateTime}
                     value={deliveryDate}
                     onChange={(e) => setDeliveryDate(e.target.value)}
                     required

@@ -12,17 +12,68 @@ import {
   setStoredSession,
 } from '../utils/storage'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || ''
+const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')
 const DEMO_EMAIL = 'demo@memorycapsule.app'
+const TOKEN_KEY = 'dmc_auth_token'
+
+function getStoredToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY) || ''
+  } catch {
+    return ''
+  }
+}
+
+function setStoredToken(token) {
+  try {
+    if (!token) {
+      localStorage.removeItem(TOKEN_KEY)
+    } else {
+      localStorage.setItem(TOKEN_KEY, token)
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
+function buildAuthHeaders(extra = {}) {
+  const token = getStoredToken()
+  return {
+    ...extra,
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  }
+}
+
+async function parseJsonResponse(res, fallbackMessage) {
+  const text = await res.text()
+  let data = {}
+  if (text) {
+    try {
+      data = JSON.parse(text)
+    } catch {
+      data = {}
+    }
+  }
+  if (!res.ok) {
+    throw new Error(data.error || fallbackMessage)
+  }
+  return data
+}
 
 export function getActiveDataMode() {
-  if (isFirebaseConfigured) return 'Firebase'
   if (API_BASE_URL) return 'Express API'
+  if (isFirebaseConfigured) return 'Firebase Ready'
   return 'Local Demo Mode'
 }
 
 export async function restoreSession() {
-  return getStoredSession()
+  const session = getStoredSession()
+  if (!session) return null
+  if (API_BASE_URL && !session.isDemo && !getStoredToken()) {
+    setStoredSession(null)
+    return null
+  }
+  return session
 }
 
 export async function registerUser({ name, email, password }) {
@@ -45,8 +96,8 @@ export async function registerUser({ name, email, password }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: cleanName, email: cleanEmail, password }),
     })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.error || 'Registration failed.')
+    const data = await parseJsonResponse(res, 'Registration failed.')
+    if (data.token) setStoredToken(data.token)
     setStoredSession(data.user)
     return data.user
   }
@@ -67,6 +118,7 @@ export async function registerUser({ name, email, password }) {
   }
 
   await saveUser(newUser)
+  setStoredToken('')
   setStoredSession(newUser)
   return {
     id: newUser.id,
@@ -89,8 +141,8 @@ export async function loginUser({ email, password }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: cleanEmail, password }),
     })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.error || 'Invalid email or password.')
+    const data = await parseJsonResponse(res, 'Invalid email or password.')
+    if (data.token) setStoredToken(data.token)
     setStoredSession(data.user)
     return data.user
   }
@@ -112,6 +164,7 @@ export async function loginUser({ email, password }) {
     isDemo: Boolean(user.isDemo),
     createdAt: user.createdAt,
   }
+  setStoredToken('')
   setStoredSession(safeUser)
   return safeUser
 }
@@ -141,26 +194,37 @@ export async function loginDemoUser() {
     isDemo: true,
     createdAt: demoUser.createdAt,
   }
+  // Demo Vault always runs cleanly on local IndexedDB even if API_BASE_URL is configured
+  setStoredToken('')
   setStoredSession(safeUser)
   return safeUser
 }
 
 export async function logoutUser() {
-  if (API_BASE_URL) {
+  if (API_BASE_URL && getStoredToken()) {
     try {
-      await fetch(`${API_BASE_URL}/auth/logout`, { method: 'POST' })
+      await fetch(`${API_BASE_URL}/auth/logout`, {
+        method: 'POST',
+        headers: buildAuthHeaders(),
+      })
     } catch {
       // Clear local session even if backend is unreachable
     }
   }
+  setStoredToken('')
   setStoredSession(null)
 }
 
-export async function fetchMemories(userId) {
-  if (API_BASE_URL) {
-    const res = await fetch(`${API_BASE_URL}/memories?userId=${encodeURIComponent(userId)}`)
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.error || 'Could not load memories.')
+function shouldUseApi(user) {
+  return Boolean(API_BASE_URL && !user?.isDemo)
+}
+
+export async function fetchMemories(userId, user = getStoredSession()) {
+  if (shouldUseApi(user)) {
+    const res = await fetch(`${API_BASE_URL}/memories`, {
+      headers: buildAuthHeaders(),
+    })
+    const data = await parseJsonResponse(res, 'Could not load memories.')
     return data.memories || []
   }
 
@@ -168,7 +232,7 @@ export async function fetchMemories(userId) {
   return items.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
 }
 
-export async function createMemory(userId, payload) {
+export async function createMemory(userId, payload, user = getStoredSession()) {
   const now = new Date().toISOString()
   const record = {
     id: generateId('mem'),
@@ -186,14 +250,13 @@ export async function createMemory(userId, payload) {
     updatedAt: now,
   }
 
-  if (API_BASE_URL) {
+  if (shouldUseApi(user)) {
     const res = await fetch(`${API_BASE_URL}/memories`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(record),
     })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.error || 'Could not save memory.')
+    const data = await parseJsonResponse(res, 'Could not save memory.')
     return data.memory
   }
 
@@ -201,7 +264,7 @@ export async function createMemory(userId, payload) {
   return record
 }
 
-export async function updateMemory(existingMemory, payload) {
+export async function updateMemory(existingMemory, payload, user = getStoredSession()) {
   const updated = {
     ...existingMemory,
     title: payload.title.trim(),
@@ -216,14 +279,13 @@ export async function updateMemory(existingMemory, payload) {
     updatedAt: new Date().toISOString(),
   }
 
-  if (API_BASE_URL) {
+  if (shouldUseApi(user)) {
     const res = await fetch(`${API_BASE_URL}/memories/${encodeURIComponent(existingMemory.id)}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(updated),
     })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.error || 'Could not update memory.')
+    const data = await parseJsonResponse(res, 'Could not update memory.')
     return data.memory
   }
 
@@ -231,20 +293,28 @@ export async function updateMemory(existingMemory, payload) {
   return updated
 }
 
-export async function deleteMemoryById(memoryId) {
-  if (API_BASE_URL) {
+export async function deleteMemoryById(memoryId, user = getStoredSession()) {
+  if (shouldUseApi(user)) {
     const res = await fetch(`${API_BASE_URL}/memories/${encodeURIComponent(memoryId)}`, {
       method: 'DELETE',
+      headers: buildAuthHeaders(),
     })
-    if (!res.ok) throw new Error('Could not delete memory.')
+    await parseJsonResponse(res, 'Could not delete memory.')
     return
   }
 
   await removeMemory(memoryId)
 }
 
-export async function seedStarterMemoriesForUser(userId) {
+export async function seedStarterMemoriesForUser(userId, user = getStoredSession()) {
   const samples = buildSampleMemories(userId)
+  if (shouldUseApi(user)) {
+    const created = []
+    for (const memory of samples) {
+      created.push(await createMemory(userId, memory, user))
+    }
+    return created
+  }
   for (const memory of samples) {
     await saveMemory(memory)
   }

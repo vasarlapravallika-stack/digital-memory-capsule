@@ -1,4 +1,4 @@
-import { formatDate, getCountdownLabel, isMemoryLocked } from '../utils/dateUtils'
+import { formatDate, getCapsuleProgress, getCountdownLabel, isMemoryLocked } from '../utils/dateUtils'
 import {
   CalendarIcon,
   ClockIcon,
@@ -11,15 +11,32 @@ import {
   VideoIcon,
 } from './Icons'
 
-export default function MemoryCard({ memory, onView, onEdit, onDelete }) {
-  const locked = isMemoryLocked(memory)
-  const countdown = memory.deliveryDate ? getCountdownLabel(memory.deliveryDate) : ''
+export default function MemoryCard({ memory, now, viewMode = 'grid', onView, onEdit, onDelete }) {
+  const locked = isMemoryLocked(memory, now)
+  const countdown = memory.deliveryDate ? getCountdownLabel(memory.deliveryDate, now) : ''
+  const progress = locked ? getCapsuleProgress(memory.createdAt, memory.deliveryDate, now) : 100
   const hasPhoto = Boolean(memory.photoUrl)
   const hasVideo = Boolean(memory.videoUrl)
 
   return (
-    <article className={`memory-card ${locked ? 'is-locked' : ''}`}>
-      <div className="memory-media">
+    <article
+      className={`memory-card ${locked ? 'is-locked' : ''} ${
+        viewMode === 'timeline' ? 'is-timeline-card' : ''
+      }`}
+    >
+      <div
+        className="memory-media clickable"
+        onClick={() => onView(memory)}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            onView(memory)
+          }
+        }}
+        aria-label={`Open ${memory.title}`}
+      >
         {locked ? (
           <div className="locked-cover">
             <span className="locked-seal" aria-hidden="true">
@@ -27,6 +44,16 @@ export default function MemoryCard({ memory, onView, onEdit, onDelete }) {
             </span>
             <strong>Sealed Capsule</strong>
             <span className="locked-countdown">{countdown}</span>
+            <div
+              className="seal-progress"
+              role="progressbar"
+              aria-valuenow={progress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Time remaining until capsule opens"
+            >
+              <span style={{ width: `${progress}%` }} />
+            </div>
           </div>
         ) : hasPhoto ? (
           <img src={memory.photoUrl} alt={memory.title} className="memory-cover-img" />
@@ -89,7 +116,11 @@ export default function MemoryCard({ memory, onView, onEdit, onDelete }) {
           )}
         </div>
 
-        <h3 className="memory-title">{memory.title}</h3>
+        <h3 className="memory-title">
+          <button type="button" className="title-link-btn" onClick={() => onView(memory)}>
+            {memory.title}
+          </button>
+        </h3>
 
         <p className="memory-excerpt">
           {locked

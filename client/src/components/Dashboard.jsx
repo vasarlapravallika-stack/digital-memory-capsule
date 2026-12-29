@@ -1,6 +1,14 @@
 import { useMemo, useState } from 'react'
-import { getGreeting, isMemoryLocked } from '../utils/dateUtils'
-import { CapsuleLogo, CloseIcon, PlusIcon, SearchIcon, SparkleIcon } from './Icons'
+import { getGreeting, isMemoryLocked, parseLocalDate } from '../utils/dateUtils'
+import {
+  CapsuleLogo,
+  CloseIcon,
+  GridIcon,
+  PlusIcon,
+  SearchIcon,
+  SparkleIcon,
+  TimelineIcon,
+} from './Icons'
 import MemoryCard from './MemoryCard'
 import StatsBar from './StatsBar'
 
@@ -14,6 +22,7 @@ const FILTERS = [
 export default function Dashboard({
   user,
   memories,
+  now,
   loading,
   onAddMemory,
   onViewMemory,
@@ -23,23 +32,34 @@ export default function Dashboard({
 }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
+  const [categoryFilter, setCategoryFilter] = useState('all')
   const [sortBy, setSortBy] = useState('newest')
+  const [viewMode, setViewMode] = useState('grid') // 'grid' | 'timeline'
 
   const stats = useMemo(() => {
-    const unlocked = memories.filter((m) => !isMemoryLocked(m)).length
+    const unlocked = memories.filter((m) => !isMemoryLocked(m, now)).length
     const locked = memories.length - unlocked
     const withMedia = memories.filter((m) => m.photoUrl || m.videoUrl).length
     return { total: memories.length, unlocked, locked, withMedia }
+  }, [memories, now])
+
+  const categories = useMemo(() => {
+    const set = new Set()
+    memories.forEach((m) => {
+      if (m.category) set.add(m.category)
+    })
+    return ['all', ...Array.from(set).sort()]
   }, [memories])
 
   const filteredMemories = useMemo(() => {
     const q = query.trim().toLowerCase()
 
     const list = memories.filter((memory) => {
-      const locked = isMemoryLocked(memory)
+      const locked = isMemoryLocked(memory, now)
       if (filter === 'unlocked' && locked) return false
       if (filter === 'locked' && !locked) return false
       if (filter === 'media' && !memory.photoUrl && !memory.videoUrl) return false
+      if (categoryFilter !== 'all' && memory.category !== categoryFilter) return false
 
       if (!q) return true
       const haystack = [
@@ -55,17 +75,23 @@ export default function Dashboard({
     })
 
     return [...list].sort((a, b) => {
+      const aDate = parseLocalDate(a.date || a.createdAt)?.getTime() || 0
+      const bDate = parseLocalDate(b.date || b.createdAt)?.getTime() || 0
       if (sortBy === 'oldest') {
-        return new Date(a.date || a.createdAt) - new Date(b.date || b.createdAt)
+        return aDate - bDate
       }
       if (sortBy === 'delivery') {
-        const aTime = a.deliveryDate ? new Date(a.deliveryDate).getTime() : Number.MAX_SAFE_INTEGER
-        const bTime = b.deliveryDate ? new Date(b.deliveryDate).getTime() : Number.MAX_SAFE_INTEGER
+        const aTime = a.deliveryDate
+          ? parseLocalDate(a.deliveryDate)?.getTime() || Number.MAX_SAFE_INTEGER
+          : Number.MAX_SAFE_INTEGER
+        const bTime = b.deliveryDate
+          ? parseLocalDate(b.deliveryDate)?.getTime() || Number.MAX_SAFE_INTEGER
+          : Number.MAX_SAFE_INTEGER
         return aTime - bTime
       }
-      return new Date(b.date || b.createdAt) - new Date(a.date || a.createdAt)
+      return bDate - aDate
     })
-  }, [memories, query, filter, sortBy])
+  }, [memories, query, filter, categoryFilter, sortBy, now])
 
   const firstName = user?.name?.split(' ')[0] || 'Friend'
 
@@ -119,7 +145,7 @@ export default function Dashboard({
         </div>
 
         <div className="toolbar-controls">
-          <div className="filter-pills" role="tablist" aria-label="Filter memories">
+          <div className="filter-pills" role="tablist" aria-label="Filter memories by status">
             {FILTERS.map((item) => (
               <button
                 key={item.id}
@@ -144,8 +170,46 @@ export default function Dashboard({
             <option value="oldest">Oldest First</option>
             <option value="delivery">Delivery Date</option>
           </select>
+
+          <div className="view-toggle" role="group" aria-label="Layout view">
+            <button
+              type="button"
+              className={`view-toggle-btn ${viewMode === 'grid' ? 'active' : ''}`}
+              onClick={() => setViewMode('grid')}
+              aria-pressed={viewMode === 'grid'}
+              title="Card grid view"
+              aria-label="Card grid view"
+            >
+              <GridIcon size={16} />
+            </button>
+            <button
+              type="button"
+              className={`view-toggle-btn ${viewMode === 'timeline' ? 'active' : ''}`}
+              onClick={() => setViewMode('timeline')}
+              aria-pressed={viewMode === 'timeline'}
+              title="Timeline view"
+              aria-label="Timeline view"
+            >
+              <TimelineIcon size={16} />
+            </button>
+          </div>
         </div>
       </section>
+
+      {categories.length > 2 && (
+        <div className="category-filter-row" aria-label="Filter memories by category">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              className={`category-chip ${categoryFilter === cat ? 'active' : ''}`}
+              onClick={() => setCategoryFilter(cat)}
+            >
+              {cat === 'all' ? 'All Categories' : cat}
+            </button>
+          ))}
+        </div>
+      )}
 
       {loading ? (
         <div className="loading-state">
@@ -183,21 +247,32 @@ export default function Dashboard({
             onClick={() => {
               setQuery('')
               setFilter('all')
+              setCategoryFilter('all')
             }}
           >
             Reset Search &amp; Filters
           </button>
         </div>
       ) : (
-        <section className="memory-grid" aria-label="Saved memories">
+        <section
+          className={viewMode === 'timeline' ? 'memory-timeline' : 'memory-grid'}
+          aria-label="Saved memories"
+        >
           {filteredMemories.map((memory) => (
-            <MemoryCard
+            <div
               key={memory.id}
-              memory={memory}
-              onView={onViewMemory}
-              onEdit={onEditMemory}
-              onDelete={onDeleteMemory}
-            />
+              className={viewMode === 'timeline' ? 'timeline-item' : 'grid-item'}
+            >
+              {viewMode === 'timeline' && <span className="timeline-dot" aria-hidden="true" />}
+              <MemoryCard
+                memory={memory}
+                now={now}
+                viewMode={viewMode}
+                onView={onViewMemory}
+                onEdit={onEditMemory}
+                onDelete={onDeleteMemory}
+              />
+            </div>
           ))}
         </section>
       )}

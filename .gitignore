@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Build output
+dist/
+client/dist/
+
+# Environment variables & secrets (keep .env.example files tracked)
+.env
+.env.*
+!.env.example
+client/.env
+client/.env.*
+!client/.env.example
+server/.env
+server/.env.*
+!server/.env.example
+
+# Local backend data store
+server/data/db.json
+server/data/*.tmp
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

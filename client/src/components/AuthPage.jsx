@@ -1,5 +1,22 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { CapsuleLogo, EyeIcon, EyeOffIcon, SparkleIcon } from './Icons'
+
+function getPasswordStrength(password) {
+  if (!password) return { score: 0, label: '', tone: '' }
+  let score = 0
+  if (password.length >= 6) score += 1
+  if (password.length >= 10) score += 1
+  if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score += 1
+  if (/\d/.test(password) || /[^A-Za-z0-9]/.test(password)) score += 1
+  const meta = [
+    { label: '', tone: '' },
+    { label: 'Weak', tone: 'weak' },
+    { label: 'Fair', tone: 'fair' },
+    { label: 'Good', tone: 'good' },
+    { label: 'Strong', tone: 'strong' },
+  ]
+  return { score, ...meta[score] }
+}
 
 export default function AuthPage({
   mode,
@@ -16,6 +33,7 @@ export default function AuthPage({
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
+  const strength = useMemo(() => getPasswordStrength(password), [password])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -154,6 +172,16 @@ export default function AuthPage({
                   {showPassword ? <EyeOffIcon size={17} /> : <EyeIcon size={17} />}
                 </button>
               </div>
+              {isRegister && password && (
+                <div className={`strength-meter tone-${strength.tone}`} aria-live="polite">
+                  <div className="strength-bars">
+                    {[1, 2, 3, 4].map((level) => (
+                      <span key={level} className={strength.score >= level ? 'filled' : ''} />
+                    ))}
+                  </div>
+                  <small>{strength.label}</small>
+                </div>
+              )}
             </div>
 
             {isRegister && (

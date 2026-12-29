@@ -251,3 +251,35 @@ export function ShieldIcon({ size = 18 }) {
     </svg>
   )
 }
+
+export function GridIcon({ size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="4" y="4" width="6.8" height="6.8" rx="1.8" stroke="currentColor" strokeWidth="1.8" />
+      <rect x="13.2" y="4" width="6.8" height="6.8" rx="1.8" stroke="currentColor" strokeWidth="1.8" />
+      <rect x="4" y="13.2" width="6.8" height="6.8" rx="1.8" stroke="currentColor" strokeWidth="1.8" />
+      <rect x="13.2" y="13.2" width="6.8" height="6.8" rx="1.8" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
+  )
+}
+
+export function TimelineIcon({ size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M6.5 4v16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="6.5" cy="7" r="2" fill="currentColor" />
+      <circle cx="6.5" cy="17" r="2" fill="currentColor" />
+      <rect x="11" y="4.8" width="9" height="4.6" rx="1.5" stroke="currentColor" strokeWidth="1.8" />
+      <rect x="11" y="14.6" width="9" height="4.6" rx="1.5" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
+  )
+}
+
+export function UploadIcon({ size = 18 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 15.5V4.8m0 0-4 4m4-4 4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4.5 14.5v2.2A2.8 2.8 0 0 0 7.3 19.5h9.4a2.8 2.8 0 0 0 2.8-2.8v-2.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  )
+}

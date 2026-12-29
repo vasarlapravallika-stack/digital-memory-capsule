@@ -36,6 +36,24 @@ const FEATURES = [
   },
 ]
 
+const HOW_IT_WORKS = [
+  {
+    step: '01',
+    title: 'Capture a Moment',
+    description: 'Write a story, choose a meaningful date, and attach a favorite photo or video clip.',
+  },
+  {
+    step: '02',
+    title: 'Keep Open or Seal It',
+    description: 'Save it for instant browsing, or lock it as a time capsule with a future delivery date.',
+  },
+  {
+    step: '03',
+    title: 'Revisit Forever',
+    description: 'Search, filter by category, edit details, or switch to Timeline view whenever nostalgia calls.',
+  },
+]
+
 export default function LandingPage({ onGetStarted, onSignIn, onTryDemo, demoLoading }) {
   return (
     <main className="landing">
@@ -148,6 +166,22 @@ export default function LandingPage({ onGetStarted, onSignIn, onTryDemo, demoLoa
               </article>
             )
           })}
+        </div>
+      </section>
+
+      <section className="steps-section" aria-label="How Digital Memory Capsule works">
+        <div className="section-heading">
+          <p className="section-kicker">SIMPLE &amp; SERENE</p>
+          <h2>How your time capsule works</h2>
+        </div>
+        <div className="steps-grid">
+          {HOW_IT_WORKS.map((item) => (
+            <div key={item.step} className="step-card">
+              <span className="step-number">{item.step}</span>
+              <h3>{item.title}</h3>
+              <p>{item.description}</p>
+            </div>
+          ))}
         </div>
       </section>
 

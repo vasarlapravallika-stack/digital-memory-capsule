@@ -4,11 +4,84 @@ import { readStore, writeStore } from '../data/store.js'
 
 const router = express.Router()
 
+const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex')
+const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000
+
 function hashPassword(password) {
-  return crypto
+  const salt = crypto.randomBytes(16).toString('hex')
+  const derived = crypto.scryptSync(String(password), salt, 64).toString('hex')
+  return `scrypt:${salt}:${derived}`
+}
+
+function verifyPassword(password, storedHash) {
+  if (!storedHash) return false
+  if (storedHash.startsWith('scrypt:')) {
+    const [, salt, originalHex] = storedHash.split(':')
+    if (!salt || !originalHex) return false
+    const derived = crypto.scryptSync(String(password), salt, 64)
+    const original = Buffer.from(originalHex, 'hex')
+    return derived.length === original.length && crypto.timingSafeEqual(derived, original)
+  }
+  // Backward compatibility for legacy SHA-256 hashes
+  const legacy = crypto
     .createHash('sha256')
     .update(`dmc_server_salt_v1:${password}`)
     .digest('hex')
+  return legacy === storedHash
+}
+
+function signToken(user) {
+  const payload = Buffer.from(
+    JSON.stringify({
+      sub: user.id,
+      email: user.email,
+      name: user.name,
+      exp: Date.now() + TOKEN_TTL_MS,
+    }),
+  ).toString('base64url')
+  const signature = crypto
+    .createHmac('sha256', SESSION_SECRET)
+    .update(payload)
+    .digest('base64url')
+  return `${payload}.${signature}`
+}
+
+function verifyToken(token) {
+  if (!token || typeof token !== 'string') return null
+  const parts = token.split('.')
+  if (parts.length !== 2) return null
+  const [payload, signature] = parts
+  const expected = crypto
+    .createHmac('sha256', SESSION_SECRET)
+    .update(payload)
+    .digest('base64url')
+  const sigBuf = Buffer.from(signature)
+  const expBuf = Buffer.from(expected)
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null
+  }
+  try {
+    const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'))
+    if (!decoded.sub || Date.now() > decoded.exp) return null
+    return decoded
+  } catch {
+    return null
+  }
+}
+
+export function requireAuth(req, res, next) {
+  const header = req.headers.authorization || ''
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : ''
+  const claims = verifyToken(token)
+  if (!claims) {
+    return res.status(401).json({ error: 'Authentication required. Please sign in.' })
+  }
+  req.user = {
+    id: claims.sub,
+    email: claims.email,
+    name: claims.name,
+  }
+  return next()
 }
 
 function toPublicUser(user) {
@@ -53,7 +126,10 @@ router.post('/register', async (req, res, next) => {
     store.users.push(newUser)
     await writeStore(store)
 
-    return res.status(201).json({ user: toPublicUser(newUser) })
+    return res.status(201).json({
+      user: toPublicUser(newUser),
+      token: signToken(newUser),
+    })
   } catch (err) {
     return next(err)
   }
@@ -71,11 +147,14 @@ router.post('/login', async (req, res, next) => {
 
     const store = await readStore()
     const user = store.users.find((u) => u.email.toLowerCase() === cleanEmail)
-    if (!user || user.passwordHash !== hashPassword(String(password))) {
+    if (!user || !verifyPassword(String(password), user.passwordHash)) {
       return res.status(401).json({ error: 'Invalid email or password.' })
     }
 
-    return res.json({ user: toPublicUser(user) })
+    return res.json({
+      user: toPublicUser(user),
+      token: signToken(user),
+    })
   } catch (err) {
     return next(err)
   }

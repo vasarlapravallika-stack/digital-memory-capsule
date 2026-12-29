@@ -1,12 +1,18 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { CloseIcon } from './Icons'
 
 export default function Toast({ toast, onDismiss }) {
+  const onDismissRef = useRef(onDismiss)
+
+  useEffect(() => {
+    onDismissRef.current = onDismiss
+  }, [onDismiss])
+
   useEffect(() => {
     if (!toast) return undefined
-    const timer = setTimeout(onDismiss, 3600)
+    const timer = setTimeout(() => onDismissRef.current?.(), 3600)
     return () => clearTimeout(timer)
-  }, [toast, onDismiss])
+  }, [toast])
 
   if (!toast) return null
 

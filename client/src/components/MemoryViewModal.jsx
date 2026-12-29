@@ -1,8 +1,14 @@
 import { useEffect } from 'react'
-import { formatDate, formatDateTime, getCountdownLabel, isMemoryLocked } from '../utils/dateUtils'
+import {
+  formatDate,
+  formatDateTime,
+  getCapsuleProgress,
+  getCountdownLabel,
+  isMemoryLocked,
+} from '../utils/dateUtils'
 import { CalendarIcon, ClockIcon, CloseIcon, EditIcon, LockIcon, TrashIcon, UnlockIcon } from './Icons'
 
-export default function MemoryViewModal({ memory, onClose, onEdit, onDelete }) {
+export default function MemoryViewModal({ memory, now, onClose, onEdit, onDelete }) {
   useEffect(() => {
     if (!memory) return undefined
     const onKeyDown = (e) => {
@@ -14,8 +20,9 @@ export default function MemoryViewModal({ memory, onClose, onEdit, onDelete }) {
 
   if (!memory) return null
 
-  const locked = isMemoryLocked(memory)
-  const countdown = memory.deliveryDate ? getCountdownLabel(memory.deliveryDate) : ''
+  const locked = isMemoryLocked(memory, now)
+  const countdown = memory.deliveryDate ? getCountdownLabel(memory.deliveryDate, now) : ''
+  const progress = locked ? getCapsuleProgress(memory.createdAt, memory.deliveryDate, now) : 100
 
   return (
     <div className="modal-backdrop" onClick={onClose} role="presentation">
@@ -68,6 +75,17 @@ export default function MemoryViewModal({ memory, onClose, onEdit, onDelete }) {
               Sealed safely until <strong>{formatDateTime(memory.deliveryDate)}</strong> ({countdown}).
               You can edit the delivery date anytime if you&apos;d like to open it sooner.
             </p>
+            <div
+              className="seal-progress large"
+              role="progressbar"
+              aria-valuenow={progress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Progress toward capsule unlock date"
+            >
+              <span style={{ width: `${progress}%` }} />
+            </div>
+            <small className="seal-progress-caption">{progress}% of the wait completed</small>
           </div>
         ) : (
           <>
@@ -75,7 +93,9 @@ export default function MemoryViewModal({ memory, onClose, onEdit, onDelete }) {
               <div className="view-media-stack">
                 {memory.photoUrl && (
                   <figure className="view-figure">
-                    <img src={memory.photoUrl} alt={memory.title} />
+                    <div className="view-media-frame">
+                      <img src={memory.photoUrl} alt={memory.title} />
+                    </div>
                     {memory.photoName && <figcaption>{memory.photoName}</figcaption>}
                   </figure>
                 )}

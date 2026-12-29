@@ -10,6 +10,8 @@ const DEFAULT_DATA = {
   memories: [],
 }
 
+let writeQueue = Promise.resolve()
+
 export async function readStore() {
   try {
     const raw = await fs.readFile(DB_FILE, 'utf8')
@@ -21,13 +23,25 @@ export async function readStore() {
   } catch (err) {
     if (err.code === 'ENOENT') {
       await writeStore(DEFAULT_DATA)
-      return { ...DEFAULT_DATA }
+      return { users: [], memories: [] }
     }
     throw err
   }
 }
 
-export async function writeStore(data) {
-  await fs.mkdir(path.dirname(DB_FILE), { recursive: true })
-  await fs.writeFile(DB_FILE, JSON.stringify(data, null, 2), 'utf8')
+/**
+ * Serialized atomic write (temp file -> rename) to prevent JSON corruption
+ * under concurrent requests.
+ */
+export function writeStore(data) {
+  const payload = JSON.stringify(data, null, 2)
+  const tempFile = `${DB_FILE}.${process.pid}.${Date.now()}.tmp`
+
+  writeQueue = writeQueue.then(async () => {
+    await fs.mkdir(path.dirname(DB_FILE), { recursive: true })
+    await fs.writeFile(tempFile, payload, 'utf8')
+    await fs.rename(tempFile, DB_FILE)
+  })
+
+  return writeQueue
 }

@@ -2570,3 +2570,508 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* =========================================================
+   Forgot Password, Create Capsule Page, Reminders & Alerts
+   ========================================================= */
+
+.field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.field-inline-link {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.form-notice {
+  padding: 0.78rem 0.95rem;
+  border-radius: var(--radius-sm);
+  background: var(--mint-bg);
+  border: 1px solid rgba(79, 184, 155, 0.32);
+  color: #266b58;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  margin-bottom: 1rem;
+}
+
+/* Info toast style for due reminders */
+.toast-info {
+  border-color: rgba(147, 102, 236, 0.36);
+  background: rgba(248, 244, 255, 0.96);
+}
+
+.toast-info .toast-dot {
+  background: var(--lavender-500);
+}
+
+/* Dashboard Hero Actions & My Capsules heading */
+.dashboard-hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+
+.capsules-section-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.35rem 0 1.1rem;
+}
+
+.capsules-section-header h2 {
+  font-family: var(--font-serif);
+  font-size: clamp(1.45rem, 2.5vw, 1.85rem);
+}
+
+.capsule-total-pill {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--lavender-600);
+  background: var(--bg-lavender);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-pill);
+  padding: 0.32rem 0.8rem;
+}
+
+.meta-reminder {
+  color: var(--pink-600);
+  background: var(--bg-blush);
+  border-radius: var(--radius-pill);
+  padding: 0.1rem 0.45rem;
+  font-weight: 600;
+}
+
+/* Notification Center Bell in Navbar */
+.notif-center {
+  position: relative;
+}
+
+.notif-bell-btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--border-soft);
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--text-heading);
+  display: grid;
+  place-items: center;
+  transition: transform 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.notif-bell-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--lavender-400);
+  color: var(--lavender-600);
+}
+
+.notif-bell-btn.has-due {
+  border-color: var(--pink-400);
+  color: var(--pink-600);
+  background: var(--bg-blush-soft);
+}
+
+.notif-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--grad-primary);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 3px 8px rgba(217, 76, 111, 0.35);
+}
+
+.notif-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(340px, 88vw);
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  z-index: 60;
+}
+
+.notif-dropdown-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--bg-lavender-soft);
+}
+
+.notif-dropdown-head strong {
+  display: block;
+  font-size: 0.92rem;
+  color: var(--text-heading);
+}
+
+.notif-dropdown-head small {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.notif-dropdown-body {
+  max-height: 290px;
+  overflow-y: auto;
+  padding: 0.65rem 0.75rem;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.notif-empty {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  padding: 1.4rem 0.5rem;
+}
+
+.notif-group {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.notif-group-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--lavender-600);
+  padding: 0 0.25rem;
+}
+
+.notif-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.6rem 0.68rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-soft);
+  background: var(--bg-white);
+}
+
+.notif-row.due {
+  background: var(--bg-blush-soft);
+  border-color: var(--border-pink);
+}
+
+.notif-row-text {
+  min-width: 0;
+}
+
+.notif-row-text strong {
+  display: block;
+  font-size: 0.84rem;
+  color: var(--text-heading);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.notif-row-text small {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.notif-dropdown-foot {
+  padding: 0.7rem 0.9rem;
+  border-top: 1px solid var(--border-soft);
+}
+
+/* Dashboard Reminders Panel */
+.reminders-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-xl);
+  padding: 1.35rem 1.45rem;
+  margin-bottom: 1.85rem;
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.reminders-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.reminders-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.reminders-head h2 {
+  font-family: var(--font-serif);
+  font-size: 1.4rem;
+}
+
+.reminder-due-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #fff;
+  background: var(--grad-primary);
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-pill);
+}
+
+.quick-reminder-form {
+  background: var(--bg-lavender-soft);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  margin-bottom: 1rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.quick-reminder-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.quick-reminder-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.reminders-empty {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-medium);
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.reminders-empty-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--bg-lavender);
+  color: var(--lavender-600);
+  flex-shrink: 0;
+}
+
+.reminders-empty strong {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--text-heading);
+}
+
+.reminders-empty p {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.reminders-list {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.reminder-item {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-soft);
+  background: rgba(255, 255, 255, 0.9);
+  transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease);
+}
+
+.reminder-item:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-xs);
+}
+
+.reminder-item.is-due {
+  border-color: var(--border-pink);
+  background: linear-gradient(135deg, #fff5fa 0%, #f8f2ff 100%);
+}
+
+.reminder-item-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--bg-lavender);
+  color: var(--lavender-600);
+  flex-shrink: 0;
+}
+
+.reminder-item-icon.due {
+  background: var(--grad-primary);
+  color: #fff;
+}
+
+.reminder-item-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.reminder-item-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.reminder-item-top strong {
+  font-size: 0.93rem;
+  color: var(--text-heading);
+}
+
+.reminder-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--lavender-600);
+  background: var(--bg-lavender);
+  padding: 0.14rem 0.52rem;
+  border-radius: var(--radius-pill);
+}
+
+.reminder-pill.due {
+  color: var(--pink-600);
+  background: var(--bg-blush);
+}
+
+.reminder-item-date {
+  font-size: 0.79rem;
+  color: var(--text-muted);
+  margin-top: 0.12rem;
+}
+
+.reminder-item-note {
+  font-size: 0.82rem;
+  color: var(--text-body);
+  margin-top: 0.18rem;
+}
+
+.reminder-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+/* Dedicated Create Capsule Page */
+.create-capsule-page {
+  width: min(940px, 92%);
+  margin: 0 auto;
+  padding: 2rem 0 4rem;
+}
+
+.create-page-header {
+  margin-bottom: 1.5rem;
+  display: grid;
+  justify-items: start;
+  gap: 0.85rem;
+}
+
+.create-page-title h1 {
+  font-family: var(--font-serif);
+  font-size: clamp(1.9rem, 3.6vw, 2.55rem);
+  margin-bottom: 0.35rem;
+}
+
+.create-page-title p {
+  max-width: 660px;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.create-capsule-card {
+  background: var(--bg-surface-strong);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-xl);
+  padding: 1.8rem;
+  box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.capsule-toggle-card.reminder-card {
+  background: linear-gradient(155deg, rgba(255, 245, 250, 0.92), rgba(246, 241, 255, 0.92));
+}
+
+.capsule-toggle-icon.reminder {
+  background: linear-gradient(135deg, rgba(229, 99, 153, 0.16), rgba(147, 102, 236, 0.18));
+  color: var(--pink-600);
+}
+
+.create-actions {
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 820px) {
+  .schedule-grid,
+  .quick-reminder-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .create-capsule-card {
+    padding: 1.35rem;
+  }
+}
+
+@media (max-width: 720px) {
+  .notif-dropdown {
+    left: 0;
+    right: auto;
+  }
+
+  .reminder-item {
+    flex-wrap: wrap;
+  }
+
+  .reminder-item-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .dashboard-hero-actions {
+    width: 100%;
+  }
+
+  .dashboard-hero-actions .btn {
+    flex: 1;
+  }
+}

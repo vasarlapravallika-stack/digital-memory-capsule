@@ -110,6 +110,52 @@ export function addDaysToInputDateTime(days) {
   return toInputDateTime(d)
 }
 
+export function isReminderDue(reminder, now = Date.now()) {
+  if (!reminder?.reminderDate || reminder.dismissed) return false
+  const target = parseLocalDate(reminder.reminderDate)
+  if (!target) return false
+  return target.getTime() <= now
+}
+
+export function getReminderCountdownLabel(reminderDate, now = Date.now()) {
+  if (!reminderDate) return ''
+  const target = parseLocalDate(reminderDate)?.getTime()
+  if (!target) return ''
+
+  const diff = target - now
+  if (diff <= 0) return 'Due now'
+
+  const minute = 60 * 1000
+  const hour = 60 * minute
+  const day = 24 * hour
+
+  const days = Math.floor(diff / day)
+  if (days >= 365) {
+    const years = Math.floor(days / 365)
+    return `In ${years} ${years === 1 ? 'year' : 'years'}`
+  }
+  if (days >= 30) {
+    const months = Math.floor(days / 30)
+    return `In ${months} ${months === 1 ? 'month' : 'months'}`
+  }
+  if (days >= 1) {
+    return `In ${days} ${days === 1 ? 'day' : 'days'}`
+  }
+
+  const hours = Math.floor(diff / hour)
+  if (hours >= 1) {
+    return `In ${hours} ${hours === 1 ? 'hour' : 'hours'}`
+  }
+
+  const minutes = Math.max(1, Math.floor(diff / minute))
+  return `In ${minutes} ${minutes === 1 ? 'min' : 'mins'}`
+}
+
+export function addMinutesToInputDateTime(minutes) {
+  const d = new Date(Date.now() + minutes * 60 * 1000)
+  return toInputDateTime(d)
+}
+
 export function getGreeting() {
   const hour = new Date().getHours()
   if (hour < 12) return 'Good morning'

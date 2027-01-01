@@ -1,5 +1,6 @@
 import { formatDate, getCapsuleProgress, getCountdownLabel, isMemoryLocked } from '../utils/dateUtils'
 import {
+  BellIcon,
   CalendarIcon,
   ClockIcon,
   EditIcon,
@@ -112,6 +113,12 @@ export default function MemoryCard({ memory, now, viewMode = 'grid', onView, onE
             <span className={`meta-item ${locked ? 'meta-accent' : ''}`}>
               <ClockIcon size={13} />
               {locked ? formatDate(memory.deliveryDate) : 'Delivered'}
+            </span>
+          )}
+          {memory.reminderDate && (
+            <span className="meta-item meta-reminder" title={`Reminder set for ${formatDate(memory.reminderDate)}`}>
+              <BellIcon size={12} />
+              Reminder
             </span>
           )}
         </div>

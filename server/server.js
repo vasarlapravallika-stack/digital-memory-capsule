@@ -4,6 +4,7 @@ import express from 'express'
 import { isFirebaseAdminConfigured } from './config/firebaseAdmin.js'
 import authRouter from './routes/auth.js'
 import memoriesRouter from './routes/memories.js'
+import remindersRouter from './routes/reminders.js'
 
 const app = express()
 const PORT = Number(process.env.PORT) || 5000
@@ -46,6 +47,7 @@ app.get('/api/health', (_req, res) => {
 
 app.use('/api/auth', authRouter)
 app.use('/api/memories', memoriesRouter)
+app.use('/api/reminders', remindersRouter)
 
 app.use((err, _req, res, _next) => {
   console.error('[Server Error]', err)

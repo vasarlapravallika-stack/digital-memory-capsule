@@ -1,104 +1,653 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#6c63ff">
-  <title>Digital Memory Capsule</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digital Memory Capsule</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Segoe UI', sans-serif;
+  background: #faf8ff;
+  color: #332747;
+}
+
+/* HEADER */
+
+header {
+  background: linear-gradient(120deg,#55418e,#a47acb,#edabc9);
+  color: white;
+  text-align: center;
+  padding: 65px 20px;
+}
+
+header h1 {
+  font-size: 40px;
+  margin-bottom: 12px;
+}
+
+header p {
+  font-size: 16px;
+}
+
+/* NAVIGATION */
+
+nav {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  flex-wrap: wrap;
+  padding: 20px;
+  background: white;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  box-shadow: 0 3px 12px #e8deef;
+}
+
+nav a {
+  text-decoration: none;
+  color: #75509e;
+  font-weight: bold;
+}
+
+/* MAIN */
+
+.container {
+  max-width: 1250px;
+  margin: auto;
+  padding: 30px 20px;
+}
+
+.welcome {
+  padding: 40px;
+  border-radius: 22px;
+  background: linear-gradient(120deg,#eee3ff,#ffe5f0);
+  margin-bottom: 35px;
+}
+
+.welcome h2 {
+  color: #704b9c;
+  margin-bottom: 12px;
+  font-size: 28px;
+}
+
+.welcome p {
+  line-height: 1.8;
+}
+
+.section-title {
+  text-align: center;
+  color: #704b9c;
+  font-size: 29px;
+  margin: 40px 0 25px;
+}
+
+/* SEARCH */
+
+.search-box {
+  display: block;
+  max-width: 500px;
+  margin: 0 auto 25px;
+  padding: 14px;
+  width: 100%;
+  border: 1px solid #d9c6e9;
+  border-radius: 12px;
+  font-size: 15px;
+}
+
+/* FILTERS */
+
+.filters {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 30px;
+}
+
+.filters button {
+  background: #eee5fa;
+  color: #67468d;
+  border: 1px solid #dfcdeb;
+  padding: 11px 17px;
+  border-radius: 25px;
+  cursor: pointer;
+}
+
+.filters button.active,
+.filters button:hover {
+  background: #7954b0;
+  color: white;
+}
+
+/* GALLERY */
+
+.gallery {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit,minmax(240px,1fr));
+  gap: 23px;
+}
+
+.photo-card {
+  background: white;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 5px 20px #e5dced;
+  transition: .3s;
+}
+
+.photo-card:hover {
+  transform: translateY(-7px);
+  box-shadow: 0 12px 25px #d7c4e7;
+}
+
+.photo-card img {
+  width: 100%;
+  height: 225px;
+  object-fit: cover;
+  display: block;
+}
+
+.photo-info {
+  padding: 18px;
+}
+
+.photo-info h3 {
+  color: #704b9c;
+  margin-bottom: 9px;
+}
+
+.photo-info p {
+  font-size: 14px;
+  color: #897b98;
+  line-height: 1.5;
+}
+
+.theme-tag {
+  display: inline-block;
+  background: #f0e7fa;
+  color: #7954aa;
+  padding: 6px 12px;
+  border-radius: 20px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+
+.empty {
+  grid-column: 1/-1;
+  text-align: center;
+  padding: 40px;
+  background: white;
+  border-radius: 15px;
+}
+
+/* UPLOAD FORM */
+
+.form-card {
+  max-width: 700px;
+  margin: auto;
+  background: white;
+  padding: 30px;
+  border-radius: 20px;
+  box-shadow: 0 5px 20px #e5dced;
+}
+
+label {
+  display: block;
+  color: #704b9c;
+  font-weight: bold;
+  margin-top: 18px;
+}
+
+input, textarea, select {
+  width: 100%;
+  padding: 13px;
+  margin-top: 8px;
+  border: 1px solid #dfcdeb;
+  border-radius: 10px;
+  background: #fcfaff;
+  font: inherit;
+}
+
+textarea {
+  min-height: 100px;
+}
+
+.main-btn {
+  background: linear-gradient(120deg,#7954b0,#c17bbf);
+  color: white;
+  border: none;
+  padding: 13px 23px;
+  border-radius: 10px;
+  cursor: pointer;
+  margin-top: 20px;
+  font-weight: bold;
+}
+
+.delete-btn {
+  background: #d96b8c;
+  color: white;
+  border: none;
+  padding: 9px 15px;
+  border-radius: 8px;
+  margin-top: 14px;
+  cursor: pointer;
+}
+
+/* FOOTER */
+
+footer {
+  text-align: center;
+  background: #563c79;
+  color: white;
+  padding: 35px 15px;
+  margin-top: 50px;
+}
+
+footer p {
+  margin-top: 10px;
+}
+
+@media(max-width:600px) {
+  header h1 {
+    font-size: 28px;
+  }
+
+  .welcome {
+    padding: 25px;
+  }
+
+  nav {
+    gap: 15px;
+  }
+}
+</style>
 </head>
+
 <body>
-  <div class="orb orb-one"></div>
-  <div class="orb orb-two"></div>
 
-  <header class="topbar">
-    <a class="brand" href="#" aria-label="Digital Memory Capsule home">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M7 3h10l2 4-6 5-6-5 2-4Zm0 18V8m10 13V8M5 7h14l-1 3H6L5 7Z"/></svg>
-      </span>
-      <span>Memory Capsule</span>
-    </a>
-    <button class="new-capsule-btn" id="openFormBtn" type="button">
-      <span aria-hidden="true">＋</span> New Capsule
-    </button>
-  </header>
+<header>
+  <h1>💜 Digital Memory Capsule</h1>
+  <p>Capture Moments • Preserve Memories • Relive Happiness</p>
+</header>
 
-  <main>
-    <section class="hero">
-      <p class="eyebrow"><span></span> A PLACE FOR TOMORROW</p>
-      <h1>Send a message<br><em>to the future.</em></h1>
-      <p class="hero-copy">Capture a moment, a dream, or a few words for your future self. We'll keep them safe until you're ready.</p>
-    </section>
+<nav>
+  <a href="#home">🏠 Home</a>
+  <a href="#gallery">📸 Gallery</a>
+  <a href="#upload">➕ Upload Photos</a>
+</nav>
 
-    <section class="workspace">
-      <aside class="composer" id="composer">
-        <div class="composer-heading">
-          <div>
-            <p class="section-kicker">CREATE A CAPSULE</p>
-            <h2>Write a memory</h2>
-          </div>
-          <button class="close-composer" id="closeFormBtn" type="button" aria-label="Close form">×</button>
-        </div>
+<div class="container">
 
-        <form id="capsuleForm">
-          <label for="capsuleTitle">Title</label>
-          <input id="capsuleTitle" name="title" type="text" maxlength="60" placeholder="A note to my future self" required>
+<section class="welcome" id="home">
+  <h2>Welcome to Your Memory World ✨</h2>
+  <p>
+    Your personal memory destination! Collect your favourite
+    photographs, travel experiences, family moments, messages
+    and unforgettable memories in one beautiful place.
+  </p>
+</section>
 
-          <label for="capsuleMessage">Your message</label>
-          <div class="textarea-wrap">
-            <textarea id="capsuleMessage" name="message" maxlength="2000" placeholder="Dear future me..." required></textarea>
-            <span id="charCount">0 / 2000</span>
-          </div>
+<h2 class="section-title" id="gallery">
+  🌸 Explore Your Memories
+</h2>
 
-          <label for="unlockDate">Unlock date</label>
-          <input id="unlockDate" name="unlockDate" type="datetime-local" required>
+<input
+  type="search"
+  class="search-box"
+  id="search"
+  placeholder="🔍 Search your favourite memories..."
+>
 
-          <button class="save-btn" type="submit">
-            <span>Save Capsule</span>
-            <span class="save-arrow" aria-hidden="true">→</span>
-          </button>
-        </form>
-      </aside>
+<div class="filters" id="filters"></div>
 
-      <section class="capsules-area">
-        <div class="capsules-heading">
-          <div>
-            <p class="section-kicker">YOUR COLLECTION</p>
-            <h2>My capsules</h2>
-          </div>
-          <span class="capsule-count" id="capsuleCount">0 capsules</span>
-        </div>
+<div class="gallery" id="galleryList"></div>
 
-        <div class="capsule-grid" id="capsuleGrid"></div>
+<h2 class="section-title" id="upload">
+  📷 Add Your Special Photos
+</h2>
 
-        <div class="empty-state" id="emptyState">
-          <div class="empty-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M7 3h10l2 4-6 5-6-5 2-4Zm0 18V8m10 13V8M5 7h14l-1 3H6L5 7Z"/></svg>
-          </div>
-          <h3>No capsules yet</h3>
-          <p>Create your first memory and let time do the rest.</p>
-          <button type="button" id="emptyCreateBtn">Create a capsule</button>
-        </div>
-      </section>
-    </section>
-  </main>
+<div class="form-card">
 
-  <div class="modal-backdrop" id="messageModal" aria-hidden="true">
-    <article class="message-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-      <button class="modal-close" id="modalClose" type="button" aria-label="Close message">×</button>
-      <div class="letter-decoration" aria-hidden="true">✦</div>
-      <p class="section-kicker">A MESSAGE THROUGH TIME</p>
-      <h2 id="modalTitle"></h2>
-      <p class="modal-date" id="modalDate"></p>
-      <div class="modal-message" id="modalMessage"></div>
-    </article>
-  </div>
+<form id="photoForm">
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<label>Photo Title</label>
+<input type="text" id="photoTitle"
+placeholder="Enter your photo title" required>
 
-  <script src="script.js"></script>
+<label>Select Photo Theme</label>
+
+<select id="photoCategory">
+  <option>Travel</option>
+  <option>Nature</option>
+  <option>Friendship</option>
+  <option>Birthday</option>
+  <option>Family</option>
+  <option>Beach</option>
+  <option>College Life</option>
+  <option>Pets</option>
+  <option>Celebrations</option>
+  <option>Food</option>
+  <option>City Life</option>
+  <option>Vintage</option>
+  <option>Festivals</option>
+  <option>Sports</option>
+  <option>Music</option>
+  <option>Art</option>
+  <option>Wedding</option>
+  <option>Adventure</option>
+  <option>Sunsets</option>
+  <option>Other</option>
+</select>
+
+<label>Choose Your Photograph</label>
+<input type="file" id="photoFile"
+accept="image/*" required>
+
+<label>Write a Caption</label>
+<textarea id="photoDescription"
+placeholder="Write something special about this photo..."></textarea>
+
+<button class="main-btn" type="submit">
+  💜 Save My Photo
+</button>
+
+</form>
+</div>
+
+</div>
+
+<footer>
+  <h2>💜 Digital Memory Capsule</h2>
+  <p>Every picture has a story. Every memory has a place.</p>
+  <p>Made with love ❤️</p>
+</footer>
+
+<script>
+
+// PHOTO THEMES AND SAMPLE IMAGES
+
+const themes = [
+  "All","Travel","Nature","Friendship","Birthday",
+  "Family","Beach","College Life","Pets",
+  "Celebrations","Food","City Life","Vintage",
+  "Festivals","Sports","Music","Art",
+  "Wedding","Adventure","Sunsets","Other"
+];
+
+const samples = [
+  ["Dream Vacation","Travel","Explore beautiful destinations",
+   "photo-1476514525535-07fb3b4ae5f1"],
+  ["Mountain Paradise","Nature","Peaceful mountain scenery",
+   "photo-1464822759023-fed622ff2c3b"],
+  ["Golden Sunset","Sunsets","Beautiful evening moments",
+   "photo-1472120435266-53107fd0c44a"],
+  ["Ocean Dreams","Beach","Relaxing beach memories",
+   "photo-1507525428034-b723cf961d3e"],
+  ["Flower Garden","Nature","A world full of flowers",
+   "photo-1490750967868-88aa4486c946"],
+  ["Birthday Celebration","Birthday","Special birthday moments",
+   "photo-1464366400600-7168b8af9bc3"],
+  ["Friends Forever","Friendship","Memories with friends",
+   "photo-1529156069898-49953e39b3ac"],
+  ["Family Happiness","Family","Beautiful family moments",
+   "photo-1511895426328-dc8714191300"],
+  ["City Lights","City Life","Beautiful city evenings",
+   "photo-1519608487953-e999c86e7455"],
+  ["Cute Pets","Pets","Lovely animal memories",
+   "photo-1450778869180-41d0601e046e"],
+  ["Delicious Moments","Food","Food and cafe memories",
+   "photo-1498837167922-ddd27525d352"],
+  ["Wedding Dreams","Wedding","Beautiful celebration",
+   "photo-1519741497674-611481863552"],
+  ["Adventure Time","Adventure","Explore the unknown",
+   "photo-1472396961693-142e6e269027"],
+  ["Festival Lights","Festivals","Colourful celebrations",
+   "photo-1492684223066-81342ee5ff30"],
+  ["College Memories","College Life","Student life moments",
+   "photo-1523240795612-9a054b0db644"],
+  ["Music Moments","Music","Enjoy your favourite music",
+   "photo-1511379938547-c1f69419868d"],
+  ["Art and Creativity","Art","Beautiful creative inspiration",
+   "photo-1513364776144-60967b0f800f"],
+  ["Sports Memories","Sports","Amazing sporting moments",
+   "photo-1461896836934-ffe607ba8211"],
+  ["Vintage Memories","Vintage","Classic and timeless moments",
+   "photo-1516035069371-29a1b244cc32"],
+  ["Beautiful Journey","Travel","A wonderful journey",
+   "photo-1501785888041-af3ef285b470"]
+].map((item,index) => ({
+  id:"sample"+index,
+  title:item[0],
+  category:item[1],
+  description:item[2],
+  url:"https://images.unsplash.com/"+item[3]+"?auto=format&fit=crop&w=800&q=85",
+  sample:true
+}));
+
+// DATABASE
+
+let db;
+let uploadedPhotos = [];
+let activeTheme = "All";
+
+const request = indexedDB.open("MemoryCapsuleGallery",1);
+
+request.onupgradeneeded = event => {
+  const database = event.target.result;
+
+  if(!database.objectStoreNames.contains("photos")) {
+    database.createObjectStore("photos",{
+      keyPath:"id",
+      autoIncrement:true
+    });
+  }
+};
+
+request.onsuccess = event => {
+  db = event.target.result;
+  loadPhotos();
+};
+
+request.onerror = () => {
+  alert("Storage could not be opened.");
+};
+
+// CREATE FILTER BUTTONS
+
+const filterBox = document.getElementById("filters");
+
+themes.forEach(theme => {
+  const button = document.createElement("button");
+  button.textContent = theme;
+  if(theme === "All") button.classList.add("active");
+
+  button.addEventListener("click",() => {
+    activeTheme = theme;
+
+    document.querySelectorAll(".filters button")
+      .forEach(btn => btn.classList.remove("active"));
+
+    button.classList.add("active");
+    renderGallery();
+  });
+
+  filterBox.appendChild(button);
+});
+
+// DISPLAY PHOTOS
+
+let imageURLs = [];
+
+function renderGallery() {
+
+  imageURLs.forEach(url => URL.revokeObjectURL(url));
+  imageURLs = [];
+
+  const gallery = document.getElementById("galleryList");
+  const query = document.getElementById("search")
+    .value.toLowerCase();
+
+  gallery.innerHTML = "";
+
+  const allPhotos = [...uploadedPhotos,...samples];
+
+  const results = allPhotos.filter(photo => {
+    const themeMatch =
+      activeTheme === "All" ||
+      photo.category === activeTheme;
+
+    const searchMatch =
+      photo.title.toLowerCase().includes(query) ||
+      photo.description.toLowerCase().includes(query) ||
+      photo.category.toLowerCase().includes(query);
+
+    return themeMatch && searchMatch;
+  });
+
+  if(results.length === 0) {
+    gallery.innerHTML =
+      '<div class="empty">💜 No photos found. Try another theme.</div>';
+    return;
+  }
+
+  results.forEach(photo => {
+
+    const card = document.createElement("div");
+    card.className = "photo-card";
+
+    const img = document.createElement("img");
+    img.alt = photo.title;
+    img.loading = "lazy";
+
+    if(photo.file) {
+      const url = URL.createObjectURL(photo.file);
+      imageURLs.push(url);
+      img.src = url;
+    } else {
+      img.src = photo.url;
+    }
+
+    const info = document.createElement("div");
+    info.className = "photo-info";
+
+    const title = document.createElement("h3");
+    title.textContent = photo.title;
+
+    const desc = document.createElement("p");
+    desc.textContent = photo.description;
+
+    const tag = document.createElement("span");
+    tag.className = "theme-tag";
+    tag.textContent = "✨ "+photo.category;
+
+    info.append(title,desc,tag);
+
+    if(!photo.sample) {
+      const del = document.createElement("button");
+      del.className = "delete-btn";
+      del.textContent = "🗑 Delete";
+
+      del.addEventListener("click",() => {
+        deletePhoto(photo.id);
+      });
+
+      info.appendChild(del);
+    }
+
+    card.append(img,info);
+    gallery.appendChild(card);
+  });
+}
+
+// LOAD SAVED PHOTOS
+
+function loadPhotos() {
+  const tx = db.transaction("photos","readonly");
+
+  tx.objectStore("photos").getAll().onsuccess = event => {
+    uploadedPhotos = event.target.result;
+    renderGallery();
+  };
+}
+
+// UPLOAD PHOTO
+
+document.getElementById("photoForm")
+.addEventListener("submit",event => {
+
+  event.preventDefault();
+
+  if(!db) {
+    alert("Please wait for storage to load.");
+    return;
+  }
+
+  const file = document.getElementById("photoFile").files[0];
+
+  if(!file || !file.type.startsWith("image/")) {
+    alert("Please choose a valid photo.");
+    return;
+  }
+
+  if(file.size > 5*1024*1024) {
+    alert("Choose a photo smaller than 5 MB.");
+    return;
+  }
+
+  const photo = {
+    title:document.getElementById("photoTitle").value.trim(),
+    category:document.getElementById("photoCategory").value,
+    description:document.getElementById("photoDescription").value.trim(),
+    file:file
+  };
+
+  const tx = db.transaction("photos","readwrite");
+
+  tx.objectStore("photos").add(photo);
+
+  tx.oncomplete = () => {
+    document.getElementById("photoForm").reset();
+    loadPhotos();
+    alert("💜 Your photo has been saved!");
+  };
+
+  tx.onerror = () => {
+    alert("Unable to save the photo.");
+  };
+
+});
+
+// DELETE PHOTO
+
+function deletePhoto(id) {
+
+  if(!confirm("Do you want to delete this photo?")) {
+    return;
+  }
+
+  const tx = db.transaction("photos","readwrite");
+  tx.objectStore("photos").delete(id);
+
+  tx.oncomplete = () => loadPhotos();
+}
+
+// SEARCH
+
+document.getElementById("search")
+.addEventListener("input",renderGallery);
+
+renderGallery();
+
+</script>
+
 </body>
 </html>

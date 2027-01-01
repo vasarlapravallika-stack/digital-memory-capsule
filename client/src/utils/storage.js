@@ -4,9 +4,10 @@
  */
 
 const DB_NAME = 'digital_memory_capsule_db'
-const DB_VERSION = 1
+const DB_VERSION = 2
 const USERS_STORE = 'users'
 const MEMORIES_STORE = 'memories'
+const REMINDERS_STORE = 'reminders'
 const SESSION_KEY = 'dmc_active_session'
 
 function createCoverArt({ from, to, accent, label }) {
@@ -130,6 +131,11 @@ function openDatabase() {
         const memoriesStore = db.createObjectStore(MEMORIES_STORE, { keyPath: 'id' })
         memoriesStore.createIndex('userId', 'userId', { unique: false })
       }
+      if (!db.objectStoreNames.contains(REMINDERS_STORE)) {
+        const remindersStore = db.createObjectStore(REMINDERS_STORE, { keyPath: 'id' })
+        remindersStore.createIndex('userId', 'userId', { unique: false })
+        remindersStore.createIndex('memoryId', 'memoryId', { unique: false })
+      }
     }
 
     request.onsuccess = () => resolve(request.result)
@@ -201,6 +207,65 @@ export async function saveMemory(memory) {
 
 export async function removeMemory(memoryId) {
   return withStore(MEMORIES_STORE, 'readwrite', (store) => store.delete(memoryId))
+}
+
+export async function getRemindersByUser(userId) {
+  const db = await openDatabase()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(REMINDERS_STORE, 'readonly')
+    const index = tx.objectStore(REMINDERS_STORE).index('userId')
+    const req = index.getAll(userId)
+    req.onsuccess = () => resolve(req.result || [])
+    req.onerror = () => reject(req.error)
+    tx.oncomplete = () => db.close()
+  })
+}
+
+export async function saveReminderLocal(reminder) {
+  return withStore(REMINDERS_STORE, 'readwrite', (store) => store.put(reminder))
+}
+
+export async function removeReminderLocal(reminderId) {
+  return withStore(REMINDERS_STORE, 'readwrite', (store) => store.delete(reminderId))
+}
+
+export function buildSampleReminders(userId, sampleMemories = []) {
+  const futureSoon = new Date()
+  futureSoon.setDate(futureSoon.getDate() + 3)
+  futureSoon.setHours(9, 0, 0, 0)
+
+  const capsuleMemory = sampleMemories.find((m) => Boolean(m.deliveryDate))
+  const reminders = [
+    {
+      id: generateId('rem'),
+      userId,
+      memoryId: sampleMemories[0]?.id || '',
+      title: sampleMemories[0]?.title || 'Revisit Lavender Hill Sunset',
+      note: 'Take a quiet break and look back at your favorite travel snapshots.',
+      reminderDate: futureSoon.toISOString().slice(0, 16),
+      unlockDate: '',
+      dismissed: false,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+  ]
+
+  if (capsuleMemory?.deliveryDate) {
+    reminders.push({
+      id: generateId('rem'),
+      userId,
+      memoryId: capsuleMemory.id,
+      title: capsuleMemory.title,
+      note: 'Your sealed Future Self letter is scheduled to unlock!',
+      reminderDate: capsuleMemory.deliveryDate,
+      unlockDate: capsuleMemory.deliveryDate,
+      dismissed: false,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    })
+  }
+
+  return reminders
 }
 
 export function getStoredSession() {

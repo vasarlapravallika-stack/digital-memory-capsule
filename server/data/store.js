@@ -8,6 +8,7 @@ const DB_FILE = path.join(__dirname, 'db.json')
 const DEFAULT_DATA = {
   users: [],
   memories: [],
+  reminders: [],
 }
 
 let writeQueue = Promise.resolve()
@@ -19,11 +20,12 @@ export async function readStore() {
     return {
       users: Array.isArray(parsed.users) ? parsed.users : [],
       memories: Array.isArray(parsed.memories) ? parsed.memories : [],
+      reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
     }
   } catch (err) {
     if (err.code === 'ENOENT') {
       await writeStore(DEFAULT_DATA)
-      return { users: [], memories: [] }
+      return { users: [], memories: [], reminders: [] }
     }
     throw err
   }

@@ -1,16 +1,26 @@
 import { isFirebaseConfigured } from '../config/firebase'
 import {
   buildSampleMemories,
+  buildSampleReminders,
   generateId,
   getMemoriesByUser,
+  getRemindersByUser,
   getStoredSession,
   getUserByEmail,
   hashPassword,
   removeMemory,
   saveMemory,
+  saveReminderLocal,
   saveUser,
   setStoredSession,
 } from '../utils/storage'
+import {
+  firebaseSendPasswordReset,
+  firebaseSignIn,
+  firebaseSignOut,
+  firebaseSignUp,
+  getFirebaseIdToken,
+} from './firebaseRest'
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')
 const DEMO_EMAIL = 'demo@memorycapsule.app'
@@ -61,15 +71,19 @@ async function parseJsonResponse(res, fallbackMessage) {
 }
 
 export function getActiveDataMode() {
+  if (isFirebaseConfigured) return 'Firebase Connected'
   if (API_BASE_URL) return 'Express API'
-  if (isFirebaseConfigured) return 'Firebase Ready'
   return 'Local Demo Mode'
 }
 
 export async function restoreSession() {
   const session = getStoredSession()
   if (!session) return null
-  if (API_BASE_URL && !session.isDemo && !getStoredToken()) {
+  if (isFirebaseConfigured && !session.isDemo && !getFirebaseIdToken()) {
+    setStoredSession(null)
+    return null
+  }
+  if (!isFirebaseConfigured && API_BASE_URL && !session.isDemo && !getStoredToken()) {
     setStoredSession(null)
     return null
   }
@@ -88,6 +102,17 @@ export async function registerUser({ name, email, password }) {
   }
   if (!password || password.length < 6) {
     throw new Error('Password must be at least 6 characters long.')
+  }
+
+  if (isFirebaseConfigured) {
+    const firebaseUser = await firebaseSignUp({
+      name: cleanName,
+      email: cleanEmail,
+      password,
+    })
+    setStoredToken('')
+    setStoredSession(firebaseUser)
+    return firebaseUser
   }
 
   if (API_BASE_URL) {
@@ -135,6 +160,13 @@ export async function loginUser({ email, password }) {
     throw new Error('Please enter both your email and password.')
   }
 
+  if (isFirebaseConfigured) {
+    const firebaseUser = await firebaseSignIn({ email: cleanEmail, password })
+    setStoredToken('')
+    setStoredSession(firebaseUser)
+    return firebaseUser
+  }
+
   if (API_BASE_URL) {
     const res = await fetch(`${API_BASE_URL}/auth/login`, {
       method: 'POST',
@@ -169,6 +201,41 @@ export async function loginUser({ email, password }) {
   return safeUser
 }
 
+export async function requestPasswordReset(email) {
+  const cleanEmail = String(email || '').trim().toLowerCase()
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    throw new Error('Please enter a valid email address.')
+  }
+
+  if (isFirebaseConfigured) {
+    return firebaseSendPasswordReset(cleanEmail)
+  }
+
+  if (API_BASE_URL) {
+    const res = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: cleanEmail }),
+    })
+    return parseJsonResponse(res, 'Could not process password reset request.')
+  }
+
+  const existing = await getUserByEmail(cleanEmail)
+  if (!existing) {
+    return {
+      message:
+        'If an account matches this email, connect Firebase Auth in client/.env to receive real password reset emails.',
+      emailSent: false,
+    }
+  }
+
+  return {
+    message:
+      'Account found locally. Password reset emails require Firebase Auth — add your Firebase keys in client/.env to enable email delivery (or use Try Demo Account).',
+    emailSent: false,
+  }
+}
+
 export async function loginDemoUser() {
   let demoUser = await getUserByEmail(DEMO_EMAIL)
   if (!demoUser) {
@@ -185,6 +252,19 @@ export async function loginDemoUser() {
     for (const memory of seeds) {
       await saveMemory(memory)
     }
+    const sampleReminders = buildSampleReminders(demoUser.id, seeds)
+    for (const reminder of sampleReminders) {
+      await saveReminderLocal(reminder)
+    }
+  } else {
+    const existingReminders = await getRemindersByUser(demoUser.id)
+    if (existingReminders.length === 0) {
+      const existingMemories = await getMemoriesByUser(demoUser.id)
+      const sampleReminders = buildSampleReminders(demoUser.id, existingMemories)
+      for (const reminder of sampleReminders) {
+        await saveReminderLocal(reminder)
+      }
+    }
   }
 
   const safeUser = {
@@ -194,7 +274,8 @@ export async function loginDemoUser() {
     isDemo: true,
     createdAt: demoUser.createdAt,
   }
-  // Demo Vault always runs cleanly on local IndexedDB even if API_BASE_URL is configured
+  // Demo Vault always runs cleanly on local IndexedDB even if API_BASE_URL / Firebase is configured
+  firebaseSignOut()
   setStoredToken('')
   setStoredSession(safeUser)
   return safeUser
@@ -211,12 +292,13 @@ export async function logoutUser() {
       // Clear local session even if backend is unreachable
     }
   }
+  firebaseSignOut()
   setStoredToken('')
   setStoredSession(null)
 }
 
 function shouldUseApi(user) {
-  return Boolean(API_BASE_URL && !user?.isDemo)
+  return Boolean(API_BASE_URL && !user?.isDemo && !isFirebaseConfigured)
 }
 
 export async function fetchMemories(userId, user = getStoredSession()) {
@@ -242,6 +324,8 @@ export async function createMemory(userId, payload, user = getStoredSession()) {
     date: payload.date,
     category: payload.category || 'Milestone',
     deliveryDate: payload.deliveryDate || '',
+    reminderDate: payload.reminderDate || '',
+    reminderNote: (payload.reminderNote || '').trim(),
     photoUrl: payload.photoUrl || '',
     photoName: payload.photoName || '',
     videoUrl: payload.videoUrl || '',
@@ -272,6 +356,8 @@ export async function updateMemory(existingMemory, payload, user = getStoredSess
     date: payload.date,
     category: payload.category || 'Milestone',
     deliveryDate: payload.deliveryDate || '',
+    reminderDate: payload.reminderDate || '',
+    reminderNote: (payload.reminderNote || '').trim(),
     photoUrl: payload.photoUrl || '',
     photoName: payload.photoName || '',
     videoUrl: payload.videoUrl || '',

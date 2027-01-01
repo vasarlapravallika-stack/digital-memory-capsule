@@ -24,6 +24,8 @@ function sanitizeMemory(memory) {
     date: memory.date,
     category: memory.category,
     deliveryDate: memory.deliveryDate,
+    reminderDate: memory.reminderDate || '',
+    reminderNote: memory.reminderNote || '',
     hasPhoto: Boolean(memory.photoUrl),
     hasVideo: Boolean(memory.videoUrl),
     createdAt: memory.createdAt,
@@ -114,6 +116,8 @@ router.post('/', async (req, res, next) => {
       date: body.date || now.slice(0, 10),
       category: body.category || 'Milestone',
       deliveryDate: body.deliveryDate || '',
+      reminderDate: body.reminderDate || '',
+      reminderNote: body.reminderNote ? String(body.reminderNote).trim() : '',
       photoUrl: body.photoUrl || '',
       photoName: body.photoName || '',
       videoUrl: body.videoUrl || '',
@@ -159,6 +163,11 @@ router.put('/:id', async (req, res, next) => {
       date: body.date !== undefined ? body.date : existing.date,
       category: body.category !== undefined ? body.category : existing.category,
       deliveryDate: body.deliveryDate !== undefined ? body.deliveryDate : existing.deliveryDate,
+      reminderDate: body.reminderDate !== undefined ? body.reminderDate : existing.reminderDate || '',
+      reminderNote:
+        body.reminderNote !== undefined
+          ? String(body.reminderNote).trim()
+          : existing.reminderNote || '',
       photoUrl: locked && !body.photoUrl ? existing.photoUrl : body.photoUrl !== undefined ? body.photoUrl : existing.photoUrl,
       photoName: locked && !body.photoName ? existing.photoName : body.photoName !== undefined ? body.photoName : existing.photoName,
       videoUrl: locked && !body.videoUrl ? existing.videoUrl : body.videoUrl !== undefined ? body.videoUrl : existing.videoUrl,

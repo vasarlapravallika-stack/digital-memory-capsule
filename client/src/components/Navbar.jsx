@@ -1,10 +1,15 @@
 import { useState } from 'react'
 import { CapsuleLogo, LogoutIcon, PlusIcon } from './Icons'
+import NotificationCenter from './NotificationCenter'
 
 export default function Navbar({
   user,
+  reminders = [],
+  now,
   onNavigate,
-  onAddMemory,
+  onCreateCapsule,
+  onDismissReminder,
+  onMarkAllRemindersRead,
   onLogout,
   dataMode,
 }) {
@@ -59,6 +64,14 @@ export default function Navbar({
         <nav className={`nav-actions ${menuOpen ? 'open' : ''}`} aria-label="Primary navigation">
           {user ? (
             <>
+              <NotificationCenter
+                reminders={reminders}
+                now={now}
+                onDismiss={onDismissReminder}
+                onMarkAllRead={onMarkAllRemindersRead}
+                onOpenDashboard={() => handleNav('dashboard')}
+              />
+
               <div className="user-pill">
                 <span className="user-avatar" aria-hidden="true">
                   {initials}
@@ -74,11 +87,11 @@ export default function Navbar({
                 className="btn btn-primary"
                 onClick={() => {
                   setMenuOpen(false)
-                  onAddMemory()
+                  onCreateCapsule()
                 }}
               >
                 <PlusIcon size={16} />
-                <span>Add Memory</span>
+                <span>Create Capsule</span>
               </button>
 
               <button

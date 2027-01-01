@@ -23,6 +23,7 @@ export default function AuthPage({
   onSwitchMode,
   onLogin,
   onRegister,
+  onResetPassword,
   onDemoLogin,
   loading,
 }) {
@@ -32,12 +33,36 @@ export default function AuthPage({
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [forgotMode, setForgotMode] = useState(false)
+  const [resetLoading, setResetLoading] = useState(false)
+  const [resetNotice, setResetNotice] = useState('')
   const [error, setError] = useState('')
   const strength = useMemo(() => getPasswordStrength(password), [password])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
+    setResetNotice('')
+
+    if (forgotMode) {
+      if (!email.trim()) {
+        setError('Please enter your account email address.')
+        return
+      }
+      setResetLoading(true)
+      try {
+        const result = await onResetPassword?.(email)
+        setResetNotice(
+          result?.message ||
+            'If an account exists for that email, check your inbox for reset instructions.',
+        )
+      } catch (err) {
+        setError(err.message || 'Could not send reset instructions. Please try again.')
+      } finally {
+        setResetLoading(false)
+      }
+      return
+    }
 
     if (isRegister && password !== confirmPassword) {
       setError('Passwords do not match. Please double-check both fields.')
@@ -57,6 +82,8 @@ export default function AuthPage({
 
   const handleModeSwitch = (nextMode) => {
     setError('')
+    setResetNotice('')
+    setForgotMode(false)
     onSwitchMode(nextMode)
   }
 
@@ -108,11 +135,19 @@ export default function AuthPage({
           </div>
 
           <div className="auth-header">
-            <h1>{isRegister ? 'Create your vault' : 'Welcome back'}</h1>
+            <h1>
+              {forgotMode
+                ? 'Reset your password'
+                : isRegister
+                  ? 'Create your vault'
+                  : 'Welcome back'}
+            </h1>
             <p>
-              {isRegister
-                ? 'Start preserving your stories, photos, and future time capsules.'
-                : 'Sign in to revisit your memories and sealed capsules.'}
+              {forgotMode
+                ? 'Enter the email linked to your vault and we will help you regain access.'
+                : isRegister
+                  ? 'Start preserving your stories, photos, and future time capsules.'
+                  : 'Sign in to revisit your memories and sealed capsules.'}
             </p>
           </div>
 
@@ -122,8 +157,14 @@ export default function AuthPage({
             </div>
           )}
 
+          {resetNotice && (
+            <div className="form-notice" role="status">
+              {resetNotice}
+            </div>
+          )}
+
           <form className="auth-form" onSubmit={handleSubmit} noValidate>
-            {isRegister && (
+            {isRegister && !forgotMode && (
               <div className="field">
                 <label htmlFor="auth-name">Full name</label>
                 <input
@@ -151,40 +192,57 @@ export default function AuthPage({
               />
             </div>
 
-            <div className="field">
-              <label htmlFor="auth-password">Password</label>
-              <div className="password-wrap">
-                <input
-                  id="auth-password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete={isRegister ? 'new-password' : 'current-password'}
-                  placeholder={isRegister ? 'At least 6 characters' : 'Enter your password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-                <button
-                  type="button"
-                  className="password-toggle"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? <EyeOffIcon size={17} /> : <EyeIcon size={17} />}
-                </button>
-              </div>
-              {isRegister && password && (
-                <div className={`strength-meter tone-${strength.tone}`} aria-live="polite">
-                  <div className="strength-bars">
-                    {[1, 2, 3, 4].map((level) => (
-                      <span key={level} className={strength.score >= level ? 'filled' : ''} />
-                    ))}
-                  </div>
-                  <small>{strength.label}</small>
+            {!forgotMode && (
+              <div className="field">
+                <div className="field-label-row">
+                  <label htmlFor="auth-password">Password</label>
+                  {!isRegister && (
+                    <button
+                      type="button"
+                      className="inline-link-btn field-inline-link"
+                      onClick={() => {
+                        setError('')
+                        setResetNotice('')
+                        setForgotMode(true)
+                      }}
+                    >
+                      Forgot password?
+                    </button>
+                  )}
                 </div>
-              )}
-            </div>
+                <div className="password-wrap">
+                  <input
+                    id="auth-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete={isRegister ? 'new-password' : 'current-password'}
+                    placeholder={isRegister ? 'At least 6 characters' : 'Enter your password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="password-toggle"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOffIcon size={17} /> : <EyeIcon size={17} />}
+                  </button>
+                </div>
+                {isRegister && password && (
+                  <div className={`strength-meter tone-${strength.tone}`} aria-live="polite">
+                    <div className="strength-bars">
+                      {[1, 2, 3, 4].map((level) => (
+                        <span key={level} className={strength.score >= level ? 'filled' : ''} />
+                      ))}
+                    </div>
+                    <small>{strength.label}</small>
+                  </div>
+                )}
+              </div>
+            )}
 
-            {isRegister && (
+            {isRegister && !forgotMode && (
               <div className="field">
                 <label htmlFor="auth-confirm-password">Confirm password</label>
                 <input
@@ -199,15 +257,37 @@ export default function AuthPage({
               </div>
             )}
 
-            <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
-              {loading
-                ? isRegister
-                  ? 'Creating account...'
-                  : 'Signing in...'
-                : isRegister
-                  ? 'Create Account'
-                  : 'Sign In'}
+            <button
+              type="submit"
+              className="btn btn-primary btn-block"
+              disabled={loading || resetLoading}
+            >
+              {forgotMode
+                ? resetLoading
+                  ? 'Sending instructions...'
+                  : 'Send Reset Instructions'
+                : loading
+                  ? isRegister
+                    ? 'Creating account...'
+                    : 'Signing in...'
+                  : isRegister
+                    ? 'Create Account'
+                    : 'Login'}
             </button>
+
+            {forgotMode && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-block"
+                onClick={() => {
+                  setForgotMode(false)
+                  setError('')
+                  setResetNotice('')
+                }}
+              >
+                Back to Sign In
+              </button>
+            )}
           </form>
 
           <div className="auth-divider">

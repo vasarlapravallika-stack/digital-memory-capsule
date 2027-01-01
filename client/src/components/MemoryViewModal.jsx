@@ -6,7 +6,16 @@ import {
   getCountdownLabel,
   isMemoryLocked,
 } from '../utils/dateUtils'
-import { CalendarIcon, ClockIcon, CloseIcon, EditIcon, LockIcon, TrashIcon, UnlockIcon } from './Icons'
+import {
+  BellIcon,
+  CalendarIcon,
+  ClockIcon,
+  CloseIcon,
+  EditIcon,
+  LockIcon,
+  TrashIcon,
+  UnlockIcon,
+} from './Icons'
 
 export default function MemoryViewModal({ memory, now, onClose, onEdit, onDelete }) {
   useEffect(() => {
@@ -61,6 +70,11 @@ export default function MemoryViewModal({ memory, now, onClose, onEdit, onDelete
           {memory.deliveryDate && (
             <span>
               <ClockIcon size={14} /> Delivery Date: {formatDateTime(memory.deliveryDate)}
+            </span>
+          )}
+          {memory.reminderDate && (
+            <span>
+              <BellIcon size={14} /> Reminder: {formatDateTime(memory.reminderDate)}
             </span>
           )}
         </div>

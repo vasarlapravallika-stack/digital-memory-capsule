@@ -10,6 +10,7 @@ import {
   TimelineIcon,
 } from './Icons'
 import MemoryCard from './MemoryCard'
+import RemindersPanel from './RemindersPanel'
 import StatsBar from './StatsBar'
 
 const FILTERS = [
@@ -22,13 +23,18 @@ const FILTERS = [
 export default function Dashboard({
   user,
   memories,
+  reminders = [],
   now,
   loading,
   onAddMemory,
+  onCreateCapsule,
   onViewMemory,
   onEditMemory,
   onDeleteMemory,
   onAddSampleMemories,
+  onAddReminder,
+  onDismissReminder,
+  onDeleteReminder,
 }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
@@ -109,10 +115,16 @@ export default function Dashboard({
           </p>
         </div>
 
-        <button type="button" className="btn btn-primary btn-lg" onClick={onAddMemory}>
-          <PlusIcon size={18} />
-          <span>Add Memory</span>
-        </button>
+        <div className="dashboard-hero-actions">
+          <button type="button" className="btn btn-soft" onClick={onAddMemory}>
+            <PlusIcon size={16} />
+            <span>Quick Memory</span>
+          </button>
+          <button type="button" className="btn btn-primary btn-lg" onClick={onCreateCapsule}>
+            <SparkleIcon size={17} />
+            <span>Create Memory Capsule</span>
+          </button>
+        </div>
       </section>
 
       <StatsBar
@@ -121,6 +133,26 @@ export default function Dashboard({
         locked={stats.locked}
         withMedia={stats.withMedia}
       />
+
+      <RemindersPanel
+        reminders={reminders}
+        memories={memories}
+        now={now}
+        onAddReminder={onAddReminder}
+        onDismissReminder={onDismissReminder}
+        onDeleteReminder={onDeleteReminder}
+        onOpenMemory={onViewMemory}
+      />
+
+      <div className="capsules-section-header">
+        <div>
+          <p className="section-kicker">SAVED MEMORIES</p>
+          <h2>My Capsules</h2>
+        </div>
+        <span className="capsule-total-pill">
+          {filteredMemories.length} {filteredMemories.length === 1 ? 'capsule' : 'capsules'}
+        </span>
+      </div>
 
       <section className="toolbar" aria-label="Search and filter memories">
         <div className="search-wrap">

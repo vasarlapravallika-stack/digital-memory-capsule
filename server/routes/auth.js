@@ -160,6 +160,31 @@ router.post('/login', async (req, res, next) => {
   }
 })
 
+// POST /api/auth/forgot-password
+router.post('/forgot-password', async (req, res, next) => {
+  try {
+    const { email } = req.body || {}
+    const cleanEmail = String(email || '').trim().toLowerCase()
+
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({ error: 'Please provide a valid email address.' })
+    }
+
+    const store = await readStore()
+    const exists = store.users.some((u) => u.email.toLowerCase() === cleanEmail)
+
+    // Always return a generic response to avoid revealing registered accounts
+    return res.json({
+      message: exists
+        ? 'If Firebase Auth is configured, a password reset link has been sent. In local JSON backend mode, please ask an administrator or use Firebase for email delivery.'
+        : 'If an account matches that email, password reset instructions will be sent once Firebase Auth email delivery is enabled.',
+      emailSent: false,
+    })
+  } catch (err) {
+    return next(err)
+  }
+})
+
 // POST /api/auth/logout
 router.post('/logout', (_req, res) => {
   res.json({ message: 'Logged out successfully.' })

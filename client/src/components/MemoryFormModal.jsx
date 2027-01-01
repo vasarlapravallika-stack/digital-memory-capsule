@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react'
-import { addDaysToInputDateTime, parseLocalDate, toInputDate, toInputDateTime } from '../utils/dateUtils'
+import {
+  addDaysToInputDateTime,
+  addMinutesToInputDateTime,
+  parseLocalDate,
+  toInputDate,
+  toInputDateTime,
+} from '../utils/dateUtils'
 import { readFileAsDataUrl } from '../utils/storage'
-import { CloseIcon, LockIcon, UploadIcon, VideoIcon, ImageIcon } from './Icons'
+import { BellIcon, CloseIcon, LockIcon, UploadIcon, VideoIcon, ImageIcon } from './Icons'
 
 const CATEGORIES = ['Milestone', 'Travel', 'Family', 'Friends', 'Love', 'Future Self', 'Daily Joy']
 const MAX_PHOTO_MB = 8
@@ -23,6 +29,9 @@ export default function MemoryFormModal({ initialMemory, onClose, onSave }) {
   const [category, setCategory] = useState(initialMemory?.category || 'Milestone')
   const [isTimeCapsule, setIsTimeCapsule] = useState(Boolean(initialMemory?.deliveryDate))
   const [deliveryDate, setDeliveryDate] = useState(initialMemory?.deliveryDate || '')
+  const [enableReminder, setEnableReminder] = useState(Boolean(initialMemory?.reminderDate))
+  const [reminderDate, setReminderDate] = useState(initialMemory?.reminderDate || '')
+  const [reminderNote, setReminderNote] = useState(initialMemory?.reminderNote || '')
   const [photoUrl, setPhotoUrl] = useState(initialMemory?.photoUrl || '')
   const [photoName, setPhotoName] = useState(initialMemory?.photoName || '')
   const [videoUrl, setVideoUrl] = useState(initialMemory?.videoUrl || '')
@@ -114,6 +123,17 @@ export default function MemoryFormModal({ initialMemory, onClose, onSave }) {
     }
   }
 
+  const handleToggleReminder = (checked) => {
+    setEnableReminder(checked)
+    if (checked && !reminderDate) {
+      setReminderDate(deliveryDate || addDaysToInputDateTime(7))
+    }
+    if (!checked) {
+      setReminderDate('')
+      setReminderNote('')
+    }
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
@@ -147,6 +167,14 @@ export default function MemoryFormModal({ initialMemory, onClose, onSave }) {
       }
     }
 
+    if (enableReminder) {
+      const remTarget = parseLocalDate(reminderDate)
+      if (!remTarget) {
+        setError('Please enter a valid reminder date and time.')
+        return
+      }
+    }
+
     setSaving(true)
     try {
       await onSave({
@@ -155,6 +183,8 @@ export default function MemoryFormModal({ initialMemory, onClose, onSave }) {
         date,
         category,
         deliveryDate: isTimeCapsule ? deliveryDate : '',
+        reminderDate: enableReminder ? reminderDate : '',
+        reminderNote: enableReminder ? reminderNote : '',
         photoUrl,
         photoName,
         videoUrl,
@@ -389,6 +419,78 @@ export default function MemoryFormModal({ initialMemory, onClose, onSave }) {
                       {preset.label}
                     </button>
                   ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="capsule-toggle-card reminder-card">
+            <div className="capsule-toggle-head">
+              <div className="capsule-toggle-info">
+                <span className="capsule-toggle-icon reminder" aria-hidden="true">
+                  <BellIcon size={18} />
+                </span>
+                <div>
+                  <strong>Set a Reminder Notification</strong>
+                  <p>Display an upcoming reminder and notify me when it becomes due.</p>
+                </div>
+              </div>
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  checked={enableReminder}
+                  onChange={(e) => handleToggleReminder(e.target.checked)}
+                />
+                <span className="slider" />
+              </label>
+            </div>
+
+            {enableReminder && (
+              <div className="capsule-schedule-body">
+                <div className="field">
+                  <label htmlFor="mem-reminder-date">Reminder date &amp; time</label>
+                  <input
+                    id="mem-reminder-date"
+                    type="datetime-local"
+                    value={reminderDate}
+                    onChange={(e) => setReminderDate(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="mem-reminder-note">Reminder note (optional)</label>
+                  <input
+                    id="mem-reminder-note"
+                    type="text"
+                    maxLength={140}
+                    placeholder="e.g. Time to revisit this memory!"
+                    value={reminderNote}
+                    onChange={(e) => setReminderNote(e.target.value)}
+                  />
+                </div>
+                <div className="preset-row">
+                  <span className="preset-label">Quick pick:</span>
+                  <button
+                    type="button"
+                    className="preset-btn"
+                    onClick={() => setReminderDate(addMinutesToInputDateTime(1))}
+                  >
+                    1 Min (Demo)
+                  </button>
+                  <button
+                    type="button"
+                    className="preset-btn"
+                    onClick={() => setReminderDate(addDaysToInputDateTime(1))}
+                  >
+                    Tomorrow
+                  </button>
+                  <button
+                    type="button"
+                    className="preset-btn"
+                    onClick={() => setReminderDate(addDaysToInputDateTime(7))}
+                  >
+                    1 Week
+                  </button>
                 </div>
               </div>
             )}
